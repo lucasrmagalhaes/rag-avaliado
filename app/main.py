@@ -36,6 +36,7 @@ async def lifespan(app_: FastAPI) -> AsyncIterator[None]:
         # A API sobe mesmo sem banco: /health mostra o problema e o orquestrador decide.
         logger.exception("Preparação do armazenamento não concluída")
     yield
+    runtime.store.close()
 
 
 app = FastAPI(

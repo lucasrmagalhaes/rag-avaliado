@@ -1,3 +1,4 @@
+import psycopg
 import pytest
 
 from app.bm25 import BM25Index
@@ -164,7 +165,12 @@ def test_postgres_notices_an_ingestion_made_by_another_process(postgres_availabl
     # Outro processo troca o corpus por um do mesmo tamanho, sem o termo raro.
     other = PostgresStore(api.settings)
     swapped = [chunk("lgpd-art-5-p1", "LGPD", 5, "Texto novo sem o termo raro."), *SAMPLE_CHUNKS[1:]]
-    other.replace_all(SAMPLE_DOCUMENTS, swapped, api.embedder.embed_documents([item.search_text for item in swapped]))
+    try:
+        other.replace_all(
+            SAMPLE_DOCUMENTS, swapped, api.embedder.embed_documents([item.search_text for item in swapped])
+        )
+    finally:
+        other.close()
     assert api.store.count() == 3
     assert api.store.lexical_search("zetaunico", 3) == []
 
@@ -177,3 +183,29 @@ def test_postgres_uses_fts_candidates_above_the_full_scan_limit(postgres_availab
     hits = runtime.store.lexical_search("Quem é o consumidor destinatário final?", 2)
     assert hits[0]["article_key"] == "cdc-art-2"
     assert runtime.store.lexical_search("xyzzy inexistente", 2) == []
+
+
+def test_failed_ingestion_rolls_back_and_keeps_the_previous_corpus(postgres_available):
+    if not postgres_available:
+        pytest.skip("Postgres de teste indisponível")
+    runtime = build_runtime(store_provider="postgres")
+    load_sample(runtime)
+    duplicated = [SAMPLE_CHUNKS[0], SAMPLE_CHUNKS[0]]
+    vectors = runtime.embedder.embed_documents([item.search_text for item in duplicated])
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        runtime.store.replace_all(SAMPLE_DOCUMENTS, duplicated, vectors)
+    assert runtime.store.count() == 3
+
+
+def test_pool_reuses_connections_and_reopens_after_close(postgres_available):
+    if not postgres_available:
+        pytest.skip("Postgres de teste indisponível")
+    runtime = build_runtime(store_provider="postgres", db_pool_size=1)
+    store = runtime.store
+    assert isinstance(store, PostgresStore)
+    with store.connect() as connection:
+        first = connection.info.backend_pid
+    with store.connect() as connection:
+        assert connection.info.backend_pid == first
+    store.close()
+    assert store.count() == 0

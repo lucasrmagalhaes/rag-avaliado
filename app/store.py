@@ -6,6 +6,8 @@ dois; só muda de onde vêm as linhas e quem calcula a similaridade de cosseno.
 
 import logging
 import re
+import threading
+from contextlib import AbstractContextManager
 from typing import Any, Protocol
 
 import numpy as np
@@ -13,6 +15,7 @@ import psycopg
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 from app.bm25 import BM25Index
 from app.chunking import Chunk, Document
@@ -35,6 +38,8 @@ class Store(Protocol):
     def vector_search(self, vector: list[float], k: int) -> list[Hit]: ...
 
     def lexical_search(self, query: str, k: int) -> list[Hit]: ...
+
+    def close(self) -> None: ...
 
 
 class LexicalIndex:
@@ -126,6 +131,9 @@ class MemoryStore:
             self._lexical = LexicalIndex(self._rows, self.settings.bm25_k1, self.settings.bm25_b)
         return self._lexical.search(query, k)
 
+    def close(self) -> None:
+        return None
+
 
 SCHEMA = """
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -173,28 +181,51 @@ class PostgresStore:
         self._lexical: LexicalIndex | None = None
         self._lexical_version: tuple[int, int] | None = None
         self._version: tuple[int, int] | None = None
+        self._pool: ConnectionPool[psycopg.Connection[dict[str, Any]]] | None = None
+        self._pool_lock = threading.Lock()
 
-    def connect(self) -> psycopg.Connection[dict[str, Any]]:
-        connection = psycopg.connect(
-            self.settings.database_url,
-            row_factory=dict_row,
-            prepare_threshold=None,
-            connect_timeout=10,
-        )
-        self._ensure_vector_extension(connection)
-        register_vector(connection)
-        return connection
+    def connect(self) -> AbstractContextManager[psycopg.Connection[dict[str, Any]]]:
+        """Empresta uma conexão do pool. Ao sair do `with`, a transação é confirmada e a conexão volta."""
 
-    def _ensure_vector_extension(self, connection: psycopg.Connection[dict[str, Any]]) -> None:
+        if self._pool is None:
+            with self._pool_lock:
+                if self._pool is None:
+                    # O pool abre na primeira consulta, não no construtor: importar a
+                    # aplicação ou montar o Runtime não exige banco no ar.
+                    pool = ConnectionPool(
+                        self.settings.database_url,
+                        min_size=1,
+                        max_size=self.settings.db_pool_size,
+                        timeout=self.settings.db_pool_timeout_seconds,
+                        connection_class=psycopg.Connection[dict[str, Any]],
+                        # prepare_threshold=None convive com poolers em modo transação (Supabase, PgBouncer).
+                        kwargs={"row_factory": dict_row, "prepare_threshold": None, "connect_timeout": 10},
+                        configure=self._configure,
+                        open=False,
+                    )
+                    pool.open(wait=False)
+                    self._pool = pool
+        return self._pool.connection()
+
+    def close(self) -> None:
+        with self._pool_lock:
+            if self._pool is not None:
+                self._pool.close()
+                self._pool = None
+
+    @staticmethod
+    def _configure(connection: psycopg.Connection[dict[str, Any]]) -> None:
         # register_vector consulta pg_type. A extensão precisa existir e estar
         # confirmada nesta conexão antes dessa consulta, senão um banco recém
         # criado (como o rag_test do CI) quebra com "vector type not found".
         present = connection.execute(
             "SELECT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'vector') AS present"
         ).fetchone()
-        if present and present["present"]:
-            return
-        connection.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        if not (present and present["present"]):
+            connection.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        connection.commit()
+        register_vector(connection)
+        # O pool exige a conexão ociosa, sem transação aberta, ao fim da configuração.
         connection.commit()
 
     def migrate(self) -> None:

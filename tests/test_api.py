@@ -1,13 +1,15 @@
 import json
+from time import perf_counter
 
 import httpx
 import pytest
 
 from app.graph import REFUSAL_TEXT, compile_graph
 from app.llm import LLMResult, get_llm
+from app.runtime import Runtime
 from app.security import RateLimiter, api_key_matches
 from app.tracing import trace_question
-from tests.conftest import build_runtime, load_sample, make_settings
+from tests.conftest import _created, build_runtime, load_sample, make_settings
 
 QUESTION = {"pergunta": "O que é dado pessoal zetaunico na LGPD?"}
 
@@ -255,3 +257,27 @@ def test_trace_is_sent_after_the_answer(loaded, client_for, monkeypatch):
     assert len(sent) == 1
     assert sent[0][1] == QUESTION["pergunta"]
     assert json.dumps(response.json())
+
+
+def test_unreachable_database_answers_503_within_the_pool_timeout(client_for):
+    runtime = build_runtime_without_database()
+    client = client_for(runtime)
+    started = perf_counter()
+    health = client.get("/health")
+    answer = client.post("/perguntar", json=QUESTION)
+    assert (health.status_code, answer.status_code) == (503, 503)
+    assert health.json() == {"status": "erro", "armazenamento": "postgres", "trechos": 0}
+    assert "127.0.0.1" not in health.text + answer.text
+    assert perf_counter() - started < 10
+
+
+def build_runtime_without_database() -> Runtime:
+    # Porta 9 (discard): nada escuta ali. O Runtime é montado sem tocar no banco.
+    settings = make_settings(
+        store_provider="postgres",
+        database_url="postgresql://rag:rag@127.0.0.1:9/rag",
+        db_pool_timeout_seconds=0.5,
+    )
+    runtime = Runtime(settings)
+    _created.append(runtime)
+    return runtime

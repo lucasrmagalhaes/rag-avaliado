@@ -62,8 +62,21 @@ def store_provider(request: pytest.FixtureRequest, postgres_available: bool) -> 
     return str(request.param)
 
 
+_created: list[Runtime] = []
+
+
+@pytest.fixture(autouse=True)
+def _close_stores() -> Iterator[None]:
+    """Fecha os pools de conexão abertos pelos runtimes do teste."""
+
+    yield
+    while _created:
+        _created.pop().store.close()
+
+
 def build_runtime(**overrides: object) -> Runtime:
     runtime = Runtime(make_settings(**overrides))
+    _created.append(runtime)
     runtime.store.migrate()
     runtime.store.clear()
     return runtime

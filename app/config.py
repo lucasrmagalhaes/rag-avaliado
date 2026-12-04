@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # Armazenamento
     store_provider: Literal["postgres", "memory"] = "postgres"
     database_url: str = "postgresql://rag:rag@127.0.0.1:5432/rag"
+    db_pool_size: int = 5
+    db_pool_timeout_seconds: float = 5.0
     auto_migrate: bool = True
     auto_ingest: bool = False
 
