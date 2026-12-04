@@ -22,7 +22,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 STORE_PROVIDER=memory .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 
-Com `STORE_PROVIDER=memory` o corpus é carregado em memória ao subir, e o LLM padrão é um mock extrativo. Em outro terminal:
+Com `STORE_PROVIDER=memory` o corpus é carregado em memória ao subir, e o LLM padrão é um mock extrativo. A subida leva de 10 a 30 segundos, porque gera os embeddings dos 451 trechos. Quando aparecer `Application startup complete`, em outro terminal:
 
 ```bash
 curl -s http://127.0.0.1:8000/perguntar \
