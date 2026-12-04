@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.metrics import aggregate, faithfulness, quality_failures, retrieval_at_k, token_f1  # noqa: E402
+from app.metrics import aggregate, context_recall, faithfulness, quality_failures, retrieval_at_k, token_f1  # noqa: E402
 from app.retrieve import MODES  # noqa: E402
 from app.runtime import Runtime, get_runtime  # noqa: E402
 from app.textutil import mentioned_articles  # noqa: E402
@@ -55,6 +55,7 @@ def evaluate_question(runtime: Runtime, item: dict[str, Any], mode: str, k: int)
         "recall": retrieval["recall"],
         "mrr": retrieval["mrr"],
         "rank": retrieval["rank"],
+        "context_recall": context_recall(item["expected_answer"], [context["content"] for context in contexts]),
         "refused": refused,
         "top_similarity": state.get("top_similarity"),
         "faithfulness": 0.0 if refused else faithfulness(answer, [context["content"] for context in contexts]),
@@ -130,11 +131,11 @@ def evaluate_refusal(
 
 def print_table(name: str, modes: dict[str, dict[str, Any]], k: int) -> None:
     print(f"\n{name}")
-    print(f"  {'modo':<14} hit@{k}  IC95           MRR    recusas  p50 ms  p95 ms")
+    print(f"  {'modo':<14} hit@{k}  IC95           MRR    ctx    recusas  p50 ms  p95 ms")
     for mode, summary in modes.items():
         low, high = summary["hit_rate_ci95"]
         print(
-            f"  {mode:<14} {summary['hit_rate']:.3f}  [{low:.2f}, {high:.2f}]  {summary['mrr']:.3f}  "
+            f"  {mode:<14} {summary['hit_rate']:.3f}  [{low:.2f}, {high:.2f}]  {summary['mrr']:.3f}  {summary['context_recall']:.3f}  "
             f"{summary['refused']:>7}  {summary['latency_ms_p50']:>6.1f}  {summary['latency_ms_p95']:>6.1f}"
         )
 

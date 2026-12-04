@@ -28,6 +28,16 @@ def token_recall(answer: str, source: str) -> float:
     return len(answer_tokens & set(tokens(source))) / len(answer_tokens)
 
 
+def context_recall(expected_answer: str, contexts: Sequence[str]) -> float:
+    """Fração dos termos da resposta do gabarito que aparece nos trechos recuperados, juntos.
+
+    Complementa o acerto por artigo: um artigo longo vira vários trechos, e
+    recuperar o artigo certo não garante recuperar o trecho que responde.
+    """
+
+    return token_recall(expected_answer, "\n".join(contexts))
+
+
 def faithfulness(answer: str, contexts: Sequence[str]) -> float:
     """Fidelidade lexical: média, por frase, da fração dos termos que aparece em algum trecho.
 
@@ -95,6 +105,7 @@ def aggregate(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "hit_rate_ci95": [round(low, 4), round(high, 4)],
         "recall": mean([row["recall"] for row in rows]),
         "mrr": mean([row["mrr"] for row in rows]),
+        "context_recall": mean([row["context_recall"] for row in rows]),
         "refused": len(rows) - len(answered),
         # Fidelidade e relevância só fazem sentido onde houve resposta.
         "faithfulness": mean([row["faithfulness"] for row in answered]),

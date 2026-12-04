@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import evaluate  # noqa: E402
 import ingest  # noqa: E402
+import sweep_prior  # noqa: E402
 
 
 @pytest.fixture
@@ -76,3 +77,17 @@ def test_ingest_script_explains_that_memory_does_not_persist(monkeypatch):
     monkeypatch.setattr(ingest, "get_settings", lambda: make_settings(store_provider="memory"))
     with pytest.raises(SystemExit, match="memory"):
         ingest.main()
+
+
+def test_prior_sweep_reports_both_datasets_per_alpha(monkeypatch, capsys):
+    runtime = build_runtime(store_provider="memory")
+    monkeypatch.setattr(sweep_prior, "get_runtime", lambda: runtime)
+    table = sweep_prior.sweep((0.0, 0.05))
+    assert [line["alpha"] for line in table] == [0.0, 0.05]
+    for line in table:
+        for name in ("original", "parafraseado"):
+            assert 0.0 <= line[name]["hit_rate"] <= 1.0
+            assert set(line[name]) == {"hit_rate", "mrr", "context_recall"}
+    monkeypatch.setattr(sweep_prior, "ALPHAS", (0.0,))
+    sweep_prior.main()
+    assert "0.0000" in capsys.readouterr().out

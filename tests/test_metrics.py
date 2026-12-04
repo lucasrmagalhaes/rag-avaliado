@@ -5,6 +5,7 @@ import pytest
 
 from app.metrics import (
     aggregate,
+    context_recall,
     faithfulness,
     percentile,
     quality_failures,
@@ -42,6 +43,14 @@ def test_faithfulness_drops_when_a_sentence_is_not_in_the_context():
     assert faithfulness("[1]", [context]) == 0.0
 
 
+def test_context_recall_looks_at_all_contexts_together():
+    expected = "Sete dias, a contar do recebimento do produto."
+    contexts = ["O consumidor pode desistir no prazo de sete dias.", "A contar do recebimento do produto ou serviço."]
+    assert context_recall(expected, contexts) == 1.0
+    assert context_recall(expected, contexts[:1]) == pytest.approx(2 / 5)
+    assert context_recall(expected, []) == 0.0
+
+
 def test_token_f1():
     assert token_f1("multa de 2% do faturamento", "multa de 2% do faturamento") == 1.0
     assert token_f1("multa", "férias") == 0.0
@@ -64,6 +73,7 @@ def _row(hit: int, refused: bool = False, faith: float = 1.0) -> dict:
         "hit": hit,
         "recall": float(hit),
         "mrr": float(hit),
+        "context_recall": 0.5,
         "refused": refused,
         "faithfulness": faith,
         "relevancy": 0.5,

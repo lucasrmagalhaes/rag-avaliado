@@ -39,6 +39,12 @@ def test_rrf_prefers_document_present_in_both_lists():
     assert fused[0][1] == pytest.approx(1 / 62 + 1 / 61)
 
 
+def test_rrf_tie_goes_to_the_first_ranking():
+    # "v" só está na lista vetorial e "l" só na léxica, na mesma posição: empate, e o vetor leva.
+    assert [doc for doc, _ in reciprocal_rank_fusion([["v"], ["l"]])] == ["v", "l"]
+    assert [doc for doc, _ in reciprocal_rank_fusion([["l"], ["v"]])] == ["l", "v"]
+
+
 def test_lexical_prior_keeps_a_strong_bm25_lead():
     fused = [
         {"id": "ambos", "score": 0.031, "detail": {"rrf": 0.031}},
