@@ -1,5 +1,10 @@
-import math
+"""Métricas da avaliação. Todas lexicais ou de posição: nenhuma chama um LLM juiz."""
 
+import math
+from collections.abc import Sequence
+from typing import Any
+
+from app.citations import strip_markers
 from app.textutil import split_sentences, tokens
 
 
@@ -23,29 +28,29 @@ def token_recall(answer: str, source: str) -> float:
     return len(answer_tokens & set(tokens(source))) / len(answer_tokens)
 
 
-def faithfulness(answer: str, contexts: list[str]) -> float:
-    """Fidelidade lexical: fração dos termos de cada frase que aparece no contexto."""
+def faithfulness(answer: str, contexts: Sequence[str]) -> float:
+    """Fidelidade lexical: média, por frase, da fração dos termos que aparece em algum trecho.
 
-    sentences = split_sentences(answer)
-    if not sentences or not contexts:
+    Os marcadores de citação saem antes da conta, e frase sem termo (só
+    pontuação ou stopword) não entra na média.
+    """
+
+    if not contexts:
+        return 0.0
+    sentences = [sentence for sentence in split_sentences(strip_markers(answer)) if tokens(sentence)]
+    if not sentences:
         return 0.0
     scores = [max(token_recall(sentence, context) for context in contexts) for sentence in sentences]
     return sum(scores) / len(scores)
 
 
-def retrieval_at_k(expected_articles: list[str], retrieved_keys: list[str], k: int) -> dict:
-    top: list[str] = []
-    for key in retrieved_keys:
-        if key not in top:
-            top.append(key)
-    top = top[:k]
+def retrieval_at_k(expected_articles: Sequence[str], retrieved_keys: Sequence[str], k: int) -> dict[str, Any]:
+    """Compara artigos esperados com os artigos recuperados, sem repetição, nos k primeiros."""
+
+    top = list(dict.fromkeys(retrieved_keys))[:k]
     expected = list(dict.fromkeys(expected_articles))
     found = [item for item in expected if item in top]
-    rank = None
-    for index, item in enumerate(top, start=1):
-        if item in expected:
-            rank = index
-            break
+    rank = next((index for index, item in enumerate(top, start=1) if item in expected), None)
     return {
         "hit": 1 if found else 0,
         "recall": (len(found) / len(expected)) if expected else 0.0,
@@ -54,7 +59,7 @@ def retrieval_at_k(expected_articles: list[str], retrieved_keys: list[str], k: i
     }
 
 
-def percentile(values: list[float], fraction: float) -> float:
+def percentile(values: Sequence[float], fraction: float) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
@@ -62,38 +67,72 @@ def percentile(values: list[float], fraction: float) -> float:
     return ordered[index]
 
 
-def aggregate(rows: list[dict]) -> dict:
+def wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Intervalo de Wilson (95% por padrão) para uma proporção. Com n = 50 ele é largo, e é bom ver isso."""
+
+    if n == 0:
+        return 0.0, 0.0
+    p = successes / n
+    denominator = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denominator
+    margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
+    return max(0.0, center - margin), min(1.0, center + margin)
+
+
+def aggregate(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     if not rows:
         raise ValueError("A avaliação não tem perguntas.")
 
-    def mean(name: str) -> float:
-        return sum(row[name] for row in rows) / len(rows)
+    def mean(values: Sequence[float]) -> float:
+        return sum(values) / len(values) if values else 0.0
 
-    latencies = [row["latency_ms"] for row in rows]
+    hits = sum(row["hit"] for row in rows)
+    answered = [row for row in rows if not row.get("refused")]
+    low, high = wilson_interval(hits, len(rows))
     return {
         "n": len(rows),
-        "hit_rate_at_5": mean("hit"),
-        "recall_at_5": mean("recall"),
-        "mrr": mean("mrr"),
-        "faithfulness": mean("faithfulness"),
-        "answer_relevancy": mean("relevancy"),
-        "latency_ms_p50": percentile(latencies, 0.50),
-        "latency_ms_p95": percentile(latencies, 0.95),
+        "hit_rate": hits / len(rows),
+        "hit_rate_ci95": [round(low, 4), round(high, 4)],
+        "recall": mean([row["recall"] for row in rows]),
+        "mrr": mean([row["mrr"] for row in rows]),
+        "refused": len(rows) - len(answered),
+        # Fidelidade e relevância só fazem sentido onde houve resposta.
+        "faithfulness": mean([row["faithfulness"] for row in answered]),
+        "answer_relevancy": mean([row["relevancy"] for row in answered]),
+        "latency_ms_p50": percentile([row["latency_ms"] for row in rows], 0.50),
+        "latency_ms_p95": percentile([row["latency_ms"] for row in rows], 0.95),
     }
 
 
-def quality_failures(report: dict, thresholds: dict) -> list[str]:
-    mode = thresholds["mode"]
-    metrics = report["modes"][mode]
-    failures = []
-    checks = (
-        ("hit_rate_at_5", "min_hit_rate_at_5"),
-        ("recall_at_5", "min_recall_at_5"),
-        ("faithfulness", "min_faithfulness"),
-    )
-    for metric, floor_name in checks:
-        floor = float(thresholds[floor_name])
-        actual = float(metrics[metric])
-        if actual + 1e-9 < floor:
-            failures.append(f"{mode}.{metric}={actual:.4f} abaixo de {floor:.4f}")
+def quality_failures(report: dict[str, Any], thresholds: dict[str, Any]) -> list[str]:
+    """Lista os pisos de `thresholds` que o relatório não atingiu. Lista vazia é aprovação."""
+
+    failures: list[str] = []
+    for gate in thresholds.get("gates", []):
+        dataset, mode = gate["dataset"], gate["mode"]
+        try:
+            metrics = report["datasets"][dataset]["modes"][mode]
+        except KeyError:
+            failures.append(f"{dataset}/{mode}: ausente do relatório")
+            continue
+        for name, floor in gate.items():
+            if not name.startswith("min_"):
+                continue
+            actual = float(metrics[name.removeprefix("min_")])
+            if actual + 1e-9 < float(floor):
+                failures.append(
+                    f"{dataset}/{mode}: {name.removeprefix('min_')}={actual:.4f} abaixo de {float(floor):.4f}"
+                )
+    refusal_gate = thresholds.get("refusal") or {}
+    refusal = report.get("refusal") or {}
+    for name, limit in refusal_gate.items():
+        key = name.removeprefix("min_").removeprefix("max_")
+        if key not in refusal:
+            failures.append(f"recusa: {key} ausente do relatório")
+            continue
+        actual = float(refusal[key])
+        if name.startswith("min_") and actual + 1e-9 < float(limit):
+            failures.append(f"recusa: {key}={actual:.4f} abaixo de {float(limit):.4f}")
+        if name.startswith("max_") and actual - 1e-9 > float(limit):
+            failures.append(f"recusa: {key}={actual:.4f} acima de {float(limit):.4f}")
     return failures

@@ -1,0 +1,502 @@
+[
+  {
+    "id": "p01",
+    "base_id": "q01",
+    "law": "LGPD",
+    "question": "Para que serve a lei brasileira de proteção de dados?",
+    "expected_answer": "Proteger os direitos fundamentais de liberdade e de privacidade e o livre desenvolvimento da personalidade da pessoa natural.",
+    "expected_articles": [
+      "lgpd-art-1"
+    ]
+  },
+  {
+    "id": "p02",
+    "base_id": "q02",
+    "law": "LGPD",
+    "question": "Que tipo de informação conta como dado de uma pessoa para a lei de privacidade?",
+    "expected_answer": "Informação relacionada a pessoa natural identificada ou identificável.",
+    "expected_articles": [
+      "lgpd-art-5"
+    ]
+  },
+  {
+    "id": "p03",
+    "base_id": "q03",
+    "law": "LGPD",
+    "question": "Informações sobre religião, saúde ou biometria de alguém têm classificação especial na lei de dados?",
+    "expected_answer": "Dado pessoal sobre origem racial ou étnica, convicção religiosa, opinião política, saúde, vida sexual, dado genético ou biométrico, quando vinculado a uma pessoa natural.",
+    "expected_articles": [
+      "lgpd-art-5"
+    ]
+  },
+  {
+    "id": "p04",
+    "base_id": "q04",
+    "law": "LGPD",
+    "question": "Como a lei de proteção de dados chama a pessoa a quem as informações pertencem?",
+    "expected_answer": "Pessoa natural a quem se referem os dados pessoais que são objeto de tratamento.",
+    "expected_articles": [
+      "lgpd-art-5"
+    ]
+  },
+  {
+    "id": "p05",
+    "base_id": "q05",
+    "law": "LGPD",
+    "question": "Quem faz a ponte entre a empresa, os donos dos dados e o órgão fiscalizador?",
+    "expected_answer": "Pessoa natural, indicada pelo controlador, que atua como canal de comunicação entre o controlador, os titulares e a autoridade nacional.",
+    "expected_articles": [
+      "lgpd-art-5"
+    ]
+  },
+  {
+    "id": "p06",
+    "base_id": "q06",
+    "law": "LGPD",
+    "question": "O que significa concordar com o uso dos meus dados, segundo a lei de privacidade?",
+    "expected_answer": "Manifestação livre, informada e inequívoca pela qual o titular concorda com o tratamento de seus dados pessoais para uma finalidade determinada.",
+    "expected_articles": [
+      "lgpd-art-5"
+    ]
+  },
+  {
+    "id": "p07",
+    "base_id": "q07",
+    "law": "LGPD",
+    "question": "Uma empresa pode coletar mais informações pessoais do que precisa para o serviço?",
+    "expected_answer": "Limitação do tratamento ao mínimo necessário para a realização de suas finalidades, com dados pertinentes, proporcionais e não excessivos.",
+    "expected_articles": [
+      "lgpd-art-6"
+    ]
+  },
+  {
+    "id": "p08",
+    "base_id": "q08",
+    "law": "LGPD",
+    "question": "Se eu autorizar, a empresa pode usar minhas informações pessoais?",
+    "expected_answer": "Sim. O tratamento pode ser realizado mediante o fornecimento de consentimento pelo titular.",
+    "expected_articles": [
+      "lgpd-art-7"
+    ]
+  },
+  {
+    "id": "p09",
+    "base_id": "q09",
+    "law": "LGPD",
+    "question": "Quando a autorização para usar meus dados é dada em um contrato escrito, como ela deve aparecer e quem precisa provar que eu autorizei?",
+    "expected_answer": "O consentimento por escrito deve constar de cláusula destacada, e cabe ao controlador o ônus da prova de que foi obtido em conformidade com a lei.",
+    "expected_articles": [
+      "lgpd-art-8"
+    ]
+  },
+  {
+    "id": "p10",
+    "base_id": "q10",
+    "law": "LGPD",
+    "question": "Quando a empresa usa minhas informações porque tem interesse próprio justificado, até onde ela pode ir?",
+    "expected_answer": "Somente os dados pessoais estritamente necessários para a finalidade pretendida.",
+    "expected_articles": [
+      "lgpd-art-10"
+    ]
+  },
+  {
+    "id": "p11",
+    "base_id": "q11",
+    "law": "LGPD",
+    "question": "Para usar informações de saúde ou religião de alguém, que tipo de autorização a empresa precisa?",
+    "expected_answer": "O titular ou seu responsável legal deve consentir de forma específica e destacada, para finalidades específicas.",
+    "expected_articles": [
+      "lgpd-art-11"
+    ]
+  },
+  {
+    "id": "p12",
+    "base_id": "q12",
+    "law": "LGPD",
+    "question": "Um aplicativo quer cadastrar informações de um menino de oito anos. Quem precisa autorizar?",
+    "expected_answer": "Pelo menos um dos pais ou o responsável legal, com consentimento específico e em destaque, no melhor interesse da criança.",
+    "expected_articles": [
+      "lgpd-art-14"
+    ]
+  },
+  {
+    "id": "p13",
+    "base_id": "q13",
+    "law": "LGPD",
+    "question": "Posso levar meus dados para outra empresa ou pedir que apaguem tudo o que têm sobre mim?",
+    "expected_answer": "O titular pode pedir portabilidade dos dados a outro fornecedor e a eliminação dos dados pessoais tratados com o seu consentimento, com as exceções da lei.",
+    "expected_articles": [
+      "lgpd-art-18"
+    ]
+  },
+  {
+    "id": "p14",
+    "base_id": "q14",
+    "law": "LGPD",
+    "question": "Um algoritmo negou meu crédito sozinho. Posso pedir que uma pessoa reavalie?",
+    "expected_answer": "Sim. O titular pode solicitar revisão, por pessoa natural, de decisões tomadas unicamente com base em tratamento automatizado que afetem seus interesses.",
+    "expected_articles": [
+      "lgpd-art-20"
+    ]
+  },
+  {
+    "id": "p15",
+    "base_id": "q15",
+    "law": "LGPD",
+    "question": "Uma empresa pode mandar dados de brasileiros para servidores em outro país?",
+    "expected_answer": "Para países ou organismos internacionais que proporcionem grau de proteção de dados pessoais adequado ao previsto na lei, entre outras hipóteses.",
+    "expected_articles": [
+      "lgpd-art-33"
+    ]
+  },
+  {
+    "id": "p16",
+    "base_id": "q16",
+    "law": "LGPD",
+    "question": "Que cuidados quem guarda dados pessoais precisa ter contra vazamento e invasão?",
+    "expected_answer": "Medidas de segurança, técnicas e administrativas, aptas a proteger os dados pessoais de acessos não autorizados e de destruição, perda, alteração ou tratamento inadequado.",
+    "expected_articles": [
+      "lgpd-art-46"
+    ]
+  },
+  {
+    "id": "p17",
+    "base_id": "q17",
+    "law": "LGPD",
+    "question": "Houve um vazamento de dados na empresa. Quem ela é obrigada a avisar?",
+    "expected_answer": "À autoridade nacional e ao titular, quando o incidente puder acarretar risco ou dano relevante aos titulares.",
+    "expected_articles": [
+      "lgpd-art-48"
+    ]
+  },
+  {
+    "id": "p18",
+    "base_id": "q18",
+    "law": "LGPD",
+    "question": "Qual é o valor máximo da penalidade em dinheiro para a empresa que descumpre a lei de dados?",
+    "expected_answer": "Multa simples de até 2% do faturamento da pessoa jurídica de direito privado, limitada a 50 milhões de reais por infração.",
+    "expected_articles": [
+      "lgpd-art-52"
+    ]
+  },
+  {
+    "id": "p19",
+    "base_id": "q19",
+    "law": "Marco Civil da Internet",
+    "question": "Tratar todo o tráfego da rede de forma igual é um dos fundamentos da lei brasileira da internet?",
+    "expected_answer": "Sim. A preservação e a garantia da neutralidade de rede estão entre os princípios da disciplina do uso da internet no Brasil.",
+    "expected_articles": [
+      "mci-art-3"
+    ]
+  },
+  {
+    "id": "p20",
+    "base_id": "q20",
+    "law": "Marco Civil da Internet",
+    "question": "Alguém pode interceptar o que eu envio pela internet sem autorização de um juiz?",
+    "expected_answer": "Não. A inviolabilidade e o sigilo do fluxo das comunicações pela internet só cedem por ordem judicial, na forma da lei.",
+    "expected_articles": [
+      "mci-art-7"
+    ]
+  },
+  {
+    "id": "p21",
+    "base_id": "q21",
+    "law": "Marco Civil da Internet",
+    "question": "A operadora pode deixar um serviço de vídeo mais lento que os outros na minha banda larga?",
+    "expected_answer": "Deve tratar de forma isonômica quaisquer pacotes de dados, sem distinção por conteúdo, origem e destino, serviço, terminal ou aplicação.",
+    "expected_articles": [
+      "mci-art-9"
+    ]
+  },
+  {
+    "id": "p22",
+    "base_id": "q22",
+    "law": "Marco Civil da Internet",
+    "question": "A operadora pode passar para terceiros o histórico de quando eu me conectei, sem decisão da Justiça?",
+    "expected_answer": "Não. A disponibilização dos registros, de forma autônoma ou associados a dados pessoais, depende de ordem judicial.",
+    "expected_articles": [
+      "mci-art-10"
+    ]
+  },
+  {
+    "id": "p23",
+    "base_id": "q23",
+    "law": "Marco Civil da Internet",
+    "question": "Durante quanto tempo a operadora de banda larga precisa armazenar os horários em que eu me conectei?",
+    "expected_answer": "Pelo prazo de 1 ano, sob sigilo, em ambiente controlado e de segurança.",
+    "expected_articles": [
+      "mci-art-13"
+    ]
+  },
+  {
+    "id": "p24",
+    "base_id": "q24",
+    "law": "Marco Civil da Internet",
+    "question": "Durante quanto tempo um site ou aplicativo comercial precisa armazenar o histórico de acessos dos usuários?",
+    "expected_answer": "Seis meses, sob sigilo, em ambiente controlado e de segurança, para o provedor de aplicações que exerça a atividade de forma organizada, profissional e com fins econômicos.",
+    "expected_articles": [
+      "mci-art-15"
+    ]
+  },
+  {
+    "id": "p25",
+    "base_id": "q25",
+    "law": "Marco Civil da Internet",
+    "question": "Uma rede social responde na Justiça por uma postagem ofensiva feita por um usuário?",
+    "expected_answer": "Se, após ordem judicial específica, não tornar indisponível o conteúdo apontado como infringente, no prazo assinalado e nos limites técnicos do serviço.",
+    "expected_articles": [
+      "mci-art-19"
+    ]
+  },
+  {
+    "id": "p26",
+    "base_id": "q26",
+    "law": "Marco Civil da Internet",
+    "question": "Uma empresa de tecnologia com sede fora do Brasil, mas que atende brasileiros, precisa seguir a lei brasileira da internet?",
+    "expected_answer": "Sim. A lei brasileira se aplica mesmo que as atividades sejam realizadas por pessoa jurídica sediada no exterior, se ela ofertar serviço ao público brasileiro.",
+    "expected_articles": [
+      "mci-art-11"
+    ]
+  },
+  {
+    "id": "p27",
+    "base_id": "q27",
+    "law": "CDC",
+    "question": "Quem a lei considera a pessoa protegida em uma relação de compra?",
+    "expected_answer": "Toda pessoa física ou jurídica que adquire ou utiliza produto ou serviço como destinatário final.",
+    "expected_articles": [
+      "cdc-art-2"
+    ]
+  },
+  {
+    "id": "p28",
+    "base_id": "q28",
+    "law": "CDC",
+    "question": "Quem a lei de proteção de quem compra trata como vendedor ou prestador?",
+    "expected_answer": "Toda pessoa física ou jurídica, pública ou privada, nacional ou estrangeira, e os entes despersonalizados, que desenvolvem atividade de produção, montagem, criação, construção, transformação, importação, exportação, distribuição ou comercialização de produtos ou prestação de serviços.",
+    "expected_articles": [
+      "cdc-art-3"
+    ]
+  },
+  {
+    "id": "p29",
+    "base_id": "q29",
+    "law": "CDC",
+    "question": "A loja é obrigada a dizer com clareza quanto custa o produto e que perigos ele oferece?",
+    "expected_answer": "Sim. É direito básico a informação adequada e clara sobre produtos e serviços, inclusive quantidade, características, composição, qualidade, preço e riscos.",
+    "expected_articles": [
+      "cdc-art-6"
+    ]
+  },
+  {
+    "id": "p30",
+    "base_id": "q30",
+    "law": "CDC",
+    "question": "O fabricante só indeniza por produto defeituoso se ficar provado que ele errou?",
+    "expected_answer": "Não. O fabricante, o produtor, o construtor e o importador respondem independentemente da existência de culpa pelos danos causados por defeitos do produto.",
+    "expected_articles": [
+      "cdc-art-12"
+    ]
+  },
+  {
+    "id": "p31",
+    "base_id": "q31",
+    "law": "CDC",
+    "question": "Comprei um aparelho com problema e a assistência não consertou em um mês. Quais são as minhas opções?",
+    "expected_answer": "A substituição do produto, a restituição da quantia paga ou o abatimento proporcional do preço.",
+    "expected_articles": [
+      "cdc-art-18"
+    ]
+  },
+  {
+    "id": "p32",
+    "base_id": "q32",
+    "law": "CDC",
+    "question": "Quanto tempo tenho para reclamar de um problema visível em algo que comprei?",
+    "expected_answer": "Trinta dias para produtos ou serviços não duráveis e noventa dias para produtos ou serviços duráveis.",
+    "expected_articles": [
+      "cdc-art-26"
+    ]
+  },
+  {
+    "id": "p33",
+    "base_id": "q33",
+    "law": "CDC",
+    "question": "O que a lei entende por propaganda que engana o comprador?",
+    "expected_answer": "Informação ou comunicação publicitária, inteira ou parcialmente falsa, ou que por omissão seja capaz de induzir em erro o consumidor sobre natureza, características, qualidade, quantidade, propriedades, origem ou preço.",
+    "expected_articles": [
+      "cdc-art-37"
+    ]
+  },
+  {
+    "id": "p34",
+    "base_id": "q34",
+    "law": "CDC",
+    "question": "A loja pode me obrigar a levar um segundo item para vender o que eu quero?",
+    "expected_answer": "Não. É vedado condicionar o fornecimento de produto ou de serviço ao fornecimento de outro produto ou serviço.",
+    "expected_articles": [
+      "cdc-art-39"
+    ]
+  },
+  {
+    "id": "p35",
+    "base_id": "q35",
+    "law": "CDC",
+    "question": "Fui cobrado a mais e paguei. Quanto tenho direito de receber de volta?",
+    "expected_answer": "O consumidor tem direito à repetição do indébito pelo dobro do que pagou em excesso, com correção monetária e juros, salvo engano justificável.",
+    "expected_articles": [
+      "cdc-art-42"
+    ]
+  },
+  {
+    "id": "p36",
+    "base_id": "q36",
+    "law": "CDC",
+    "question": "Comprei pela internet e me arrependi. Em quanto tempo posso desistir?",
+    "expected_answer": "Sete dias, a contar da assinatura ou do recebimento do produto ou serviço, com devolução imediata dos valores pagos.",
+    "expected_articles": [
+      "cdc-art-49"
+    ]
+  },
+  {
+    "id": "p37",
+    "base_id": "q37",
+    "law": "Constituição",
+    "question": "Que garantias básicas a Constituição dá a todas as pessoas, sem distinção?",
+    "expected_answer": "A igualdade perante a lei e a inviolabilidade do direito à vida, à liberdade, à igualdade, à segurança e à propriedade.",
+    "expected_articles": [
+      "cf-art-5"
+    ]
+  },
+  {
+    "id": "p38",
+    "base_id": "q38",
+    "law": "Constituição",
+    "question": "A Constituição protege a minha privacidade e a minha imagem?",
+    "expected_answer": "Sim. São invioláveis a intimidade, a vida privada, a honra e a imagem das pessoas, com indenização pelo dano material ou moral decorrente da violação.",
+    "expected_articles": [
+      "cf-art-5"
+    ]
+  },
+  {
+    "id": "p39",
+    "base_id": "q39",
+    "law": "Constituição",
+    "question": "Que instrumento a Constituição dá para eu saber o que um órgão do governo tem registrado sobre mim?",
+    "expected_answer": "Para assegurar o conhecimento de informações relativas à pessoa do impetrante, constantes de registros ou bancos de dados de entidades governamentais ou de caráter público, e para a retificação desses dados.",
+    "expected_articles": [
+      "cf-art-5"
+    ]
+  },
+  {
+    "id": "p40",
+    "base_id": "q40",
+    "law": "Constituição",
+    "question": "Saúde, educação e lazer aparecem na Constituição como direitos de todos?",
+    "expected_answer": "Educação, saúde, trabalho, lazer, segurança, previdência social, proteção à maternidade e à infância, e assistência aos desamparados.",
+    "expected_articles": [
+      "cf-art-6"
+    ]
+  },
+  {
+    "id": "p41",
+    "base_id": "q41",
+    "law": "Constituição",
+    "question": "O FGTS está entre os direitos do trabalhador na Constituição?",
+    "expected_answer": "Sim. O fundo de garantia do tempo de serviço está entre os direitos dos trabalhadores urbanos e rurais.",
+    "expected_articles": [
+      "cf-art-7"
+    ]
+  },
+  {
+    "id": "p42",
+    "base_id": "q42",
+    "law": "Constituição",
+    "question": "Pela Constituição, quantas horas por dia e por semana alguém pode trabalhar em jornada normal?",
+    "expected_answer": "Não superior a oito horas diárias e quarenta e quatro semanais, facultada a compensação de horários e a redução da jornada.",
+    "expected_articles": [
+      "cf-art-7"
+    ]
+  },
+  {
+    "id": "p43",
+    "base_id": "q43",
+    "law": "Constituição",
+    "question": "Pela Constituição, quanto a mais o trabalhador recebe pelas horas extras?",
+    "expected_answer": "Remuneração do serviço extraordinário superior, no mínimo, em cinquenta por cento à do normal.",
+    "expected_articles": [
+      "cf-art-7"
+    ]
+  },
+  {
+    "id": "p44",
+    "base_id": "q44",
+    "law": "Constituição",
+    "question": "Pela Constituição, quanto se recebe a mais no descanso anual e de quanto tempo é o afastamento de quem está grávida?",
+    "expected_answer": "Férias anuais remuneradas com pelo menos um terço a mais do que o salário normal, e licença à gestante de cento e vinte dias, sem prejuízo do emprego e do salário.",
+    "expected_articles": [
+      "cf-art-7"
+    ]
+  },
+  {
+    "id": "p45",
+    "base_id": "q45",
+    "law": "CLT",
+    "question": "Pela lei trabalhista de 1943, o que caracteriza alguém como funcionário de uma empresa?",
+    "expected_answer": "Toda pessoa física que prestar serviços de natureza não eventual a empregador, sob a dependência deste e mediante salário.",
+    "expected_articles": [
+      "clt-art-3"
+    ]
+  },
+  {
+    "id": "p46",
+    "base_id": "q46",
+    "law": "CLT",
+    "question": "Pela lei trabalhista de 1943, qual é o limite de horas da jornada diária?",
+    "expected_answer": "Não excederá de oito horas diárias, desde que não seja fixado expressamente outro limite.",
+    "expected_articles": [
+      "clt-art-58"
+    ]
+  },
+  {
+    "id": "p47",
+    "base_id": "q47",
+    "law": "CLT",
+    "question": "Pela lei trabalhista de 1943, quanto a mais se paga pelas horas extras?",
+    "expected_answer": "Pelo menos 20 por cento superior à hora normal, e o número de horas suplementares não excede duas.",
+    "expected_articles": [
+      "clt-art-59"
+    ]
+  },
+  {
+    "id": "p48",
+    "base_id": "q48",
+    "law": "CLT",
+    "question": "Pela lei trabalhista de 1943, quanto tempo de pausa para almoço tem quem trabalha mais de seis horas seguidas?",
+    "expected_answer": "Um intervalo para repouso ou alimentação de no mínimo uma hora.",
+    "expected_articles": [
+      "clt-art-71"
+    ]
+  },
+  {
+    "id": "p49",
+    "base_id": "q49",
+    "law": "CLT",
+    "question": "Pela lei trabalhista de 1943, desonestidade do funcionário permite demissão por falta grave?",
+    "expected_answer": "Sim. Ato de improbidade constitui justa causa para rescisão do contrato de trabalho pelo empregador.",
+    "expected_articles": [
+      "clt-art-482"
+    ]
+  },
+  {
+    "id": "p50",
+    "base_id": "q50",
+    "law": "CLT",
+    "question": "Pela lei trabalhista de 1943, com quantos dias de antecedência quem recebe por semana deve ser avisado da dispensa?",
+    "expected_answer": "Oito dias, se o pagamento for efetuado por semana ou tempo inferior.",
+    "expected_articles": [
+      "clt-art-487"
+    ]
+  }
+]
