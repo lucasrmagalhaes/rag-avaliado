@@ -33,7 +33,7 @@
       margin-bottom: 22px;
     }
     form { display: grid; gap: 12px; }
-    textarea, select, button { font: inherit; }
+    textarea, select, button, input { font: inherit; }
     textarea {
       width: 100%;
       min-height: 110px;
@@ -44,7 +44,7 @@
       resize: vertical;
     }
     .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-    select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+    select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
     button {
       background: var(--accent);
       color: var(--accent-ink);
@@ -72,52 +72,105 @@
       <label for="pergunta">Pergunta</label>
       <textarea id="pergunta" required>O que a LGPD considera dado pessoal?</textarea>
       <div class="row">
+        <label for="chave">Chave da API (se o servidor exigir)</label>
+        <input id="chave" type="password" autocomplete="off">
+      </div>
+      <div class="row">
         <label for="modo">Recuperação</label>
         <select id="modo">
-          <option value="hybrid" selected>Híbrida (vetor + BM25)</option>
-          <option value="vector">Só vetor</option>
+          <option value="" selected>Padrão do servidor</option>
+          <option value="rrf">Híbrida (RRF: vetor + BM25)</option>
+          <option value="hybrid">Híbrida com prior léxico</option>
           <option value="hybrid_rerank">Híbrida com reranker</option>
+          <option value="vector">Só vetor</option>
+          <option value="lexical">Só BM25</option>
         </select>
         <button type="submit">Perguntar</button>
       </div>
     </form>
-    <div id="saida"></div>
+    <div id="saida" aria-live="polite"></div>
   </main>
   <script>
     const form = document.getElementById("form");
     const saida = document.getElementById("saida");
+
+    // Tudo o que vem da API entra como texto (textContent), nunca como HTML:
+    // a resposta de um LLM e o corpus não são conteúdo confiável.
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function mostrar(...nodes) {
+      saida.replaceChildren(...nodes);
+    }
+
+    function citacao(item) {
+      const li = el("li");
+      li.value = item.indice;
+      li.append(el("strong", item.lei + ", " + item.artigo));
+      li.append(el("div", item.trecho));
+      const meta = el("div", undefined, "meta");
+      if (/^https:\/\//.test(item.fonte)) {
+        const link = el("a", "fonte oficial");
+        link.href = item.fonte;
+        link.rel = "noopener noreferrer";
+        meta.append(link);
+      }
+      li.append(meta);
+      return li;
+    }
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const button = form.querySelector("button");
       button.disabled = true;
-      saida.innerHTML = "<p class='meta'>Consultando o corpus...</p>";
+      mostrar(el("p", "Consultando o corpus...", "meta"));
       try {
+        const headers = { "Content-Type": "application/json" };
+        const chave = document.getElementById("chave").value.trim();
+        if (chave) headers["X-API-Key"] = chave;
         const response = await fetch("/perguntar", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             pergunta: document.getElementById("pergunta").value,
-            modo: document.getElementById("modo").value
+            modo: document.getElementById("modo").value || null
           })
         });
         const data = await response.json();
         if (!response.ok) {
-          saida.innerHTML = "<p class='error'>" + (data.detail || "Falha na consulta.") + "</p>";
+          const detalhe = typeof data.detail === "string" ? data.detail : "Pergunta inválida.";
+          mostrar(el("p", detalhe, "error"));
           return;
         }
-        const citacoes = (data.citacoes || []).map((item) =>
-          "<li><strong>[" + item.indice + "] " + item.lei + ", " + item.artigo + "</strong>" +
-          "<div>" + item.trecho + "</div>" +
-          "<div class='meta'><a href='" + item.fonte + "'>fonte oficial</a></div></li>"
-        ).join("");
-        saida.innerHTML =
-          "<article><p>" + data.resposta + "</p>" +
-          "<p class='meta'>Modo " + data.modo + " · provedor " + data.provedor_llm +
+        const artigo = el("article");
+        artigo.append(el("p", data.resposta));
+        artigo.append(el("p",
+          "Modo " + data.modo + " · provedor " + data.provedor_llm +
           (data.fallback_mock ? " (fallback sem chave)" : "") +
-          " · " + data.latencia_ms + " ms</p>" +
-          "<h2>Citações</h2><ol>" + citacoes + "</ol></article>";
+          " · " + data.latencia_ms + " ms", "meta"));
+        if (!data.recusada) {
+          const usadas = data.citacoes.filter((item) => item.usada);
+          const outras = data.citacoes.filter((item) => !item.usada);
+          if (usadas.length) {
+            artigo.append(el("h2", "Trechos citados na resposta"));
+            const lista = el("ol");
+            lista.append(...usadas.map(citacao));
+            artigo.append(lista);
+          }
+          if (outras.length) {
+            artigo.append(el("h2", "Outros trechos recuperados"));
+            const lista = el("ol");
+            lista.append(...outras.map(citacao));
+            artigo.append(lista);
+          }
+        }
+        mostrar(artigo);
       } catch (error) {
-        saida.innerHTML = "<p class='error'>Não foi possível falar com a API.</p>";
+        mostrar(el("p", "Não foi possível falar com a API.", "error"));
       } finally {
         button.disabled = false;
       }
