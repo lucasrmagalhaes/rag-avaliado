@@ -13,10 +13,11 @@ import argparse
 import re
 from html import unescape
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
-DOCS = [
+DOCS: list[dict[str, Any]] = [
     {
         "file": "lgpd-camara.html",
         "out": "lgpd.md",
@@ -124,7 +125,7 @@ def body_without_label(body: str) -> str:
     return without.strip()
 
 
-def render(meta: dict, articles: dict[int, str]) -> str:
+def render(meta: dict[str, Any], articles: dict[int, str]) -> str:
     wanted = meta["articles"] or sorted(articles)
     lines = [
         "---",
@@ -150,7 +151,7 @@ def render(meta: dict, articles: dict[int, str]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--html-dir", type=Path, default=Path("/tmp/laws"))
+    parser.add_argument("--html-dir", type=Path, required=True, help="pasta com os HTML baixados da Câmara")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "data" / "corpus")
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
