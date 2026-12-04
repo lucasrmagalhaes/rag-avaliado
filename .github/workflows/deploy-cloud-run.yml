@@ -29,6 +29,6 @@ jobs:
             --port 8080 \
             --memory 1Gi \
             --cpu 1 \
-            --allow-unauthenticated \
+            --no-allow-unauthenticated \
             --set-env-vars "LLM_PROVIDER=${PROVIDER},EMBEDDING_PROVIDER=local,AUTO_MIGRATE=true" \
             --set-secrets "DATABASE_URL=rag-database-url:latest"
