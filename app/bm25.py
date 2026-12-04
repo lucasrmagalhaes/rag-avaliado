@@ -4,15 +4,9 @@ from app.textutil import tokens
 
 
 class BM25Index:
-    """Okapi BM25 sobre o texto dos trechos.
-
-    O índice invertido cabe em memória no corpus de demonstração. Quando a
-    tabela passa de bm25_full_scan_limit, a busca lexical usa o tsvector do
-    Postgres só para escolher os candidatos e o BM25 reordena esse conjunto.
-    """
+    """Okapi BM25 em memória sobre uma lista de textos."""
 
     def __init__(self, documents: list[list[str]], k1: float = 1.5, b: float = 0.75):
-        self.documents = documents
         self.k1 = k1
         self.b = b
         self.doc_count = len(documents)
@@ -40,16 +34,16 @@ class BM25Index:
         query_terms = tokens(query)
         if not query_terms or not self.doc_count:
             return [0.0] * self.doc_count
+        # Termo repetido na pergunta conta de novo, como na versão original.
+        weights = [(term, self.idf(term)) for term in query_terms if term in self.df]
+        avgdl = self.avgdl or 1.0
         scored = []
-        for index, counts in enumerate(self.tf):
+        for counts, length in zip(self.tf, self.doc_len, strict=True):
             score = 0.0
-            length = self.doc_len[index] or 1
-            for term in query_terms:
+            norm = self.k1 * (1 - self.b + self.b * (length or 1) / avgdl)
+            for term, idf in weights:
                 freq = counts.get(term, 0)
-                if not freq:
-                    continue
-                numerator = freq * (self.k1 + 1)
-                denominator = freq + self.k1 * (1 - self.b + self.b * length / (self.avgdl or 1))
-                score += self.idf(term) * numerator / denominator
+                if freq:
+                    score += idf * freq * (self.k1 + 1) / (freq + norm)
             scored.append(score)
         return scored

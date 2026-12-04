@@ -1,36 +1,75 @@
 from functools import lru_cache
+from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+RetrievalMode = Literal["vector", "lexical", "rrf", "hybrid", "hybrid_rerank"]
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    # Armazenamento
+    store_provider: Literal["postgres", "memory"] = "postgres"
     database_url: str = "postgresql://rag:rag@127.0.0.1:5432/rag"
-    llm_provider: str = "mock"
+    auto_migrate: bool = True
+    auto_ingest: bool = False
+
+    # Geração. Os modelos não têm padrão: nome de modelo envelhece, e um padrão
+    # desligado pelo provedor só aparece como erro em produção.
+    llm_provider: Literal["mock", "openai", "gemini"] = "mock"
     openai_api_key: str = ""
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.0-flash"
-    embedding_provider: str = "local"
+    gemini_model: str = ""
+    request_timeout_seconds: float = 60.0
+
+    # Embeddings
+    embedding_provider: Literal["local", "hash"] = "local"
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_dim: int = 384
-    retrieval_mode: str = "hybrid"
+
+    # Recuperação
+    retrieval_mode: RetrievalMode = "rrf"
     top_k: int = 5
     candidate_k: int = 20
     rrf_k: int = 60
+    lexical_prior_alpha: float = 0.05
     lexical_pool: int = 40
     bm25_k1: float = 1.5
     bm25_b: float = 0.75
     bm25_full_scan_limit: int = 5000
-    reranker_provider: str = "lexical"
+    hnsw_ef_search: int = 200
+    reranker_provider: Literal["lexical", "none"] = "lexical"
     chunk_max_chars: int = 550
+
+    # Recusa: abaixo desta similaridade de cosseno no melhor trecho vetorial, a
+    # pergunta é tratada como fora do corpus. 0 desliga. O valor foi calibrado
+    # para o modelo de embeddings padrão (ver README, seção de recusa).
+    refusal_min_similarity: float = 0.36
+
+    # Proteção da API
+    api_key: str = ""
+    rate_limit_per_minute: int = 30
+
+    # Observabilidade
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
-    auto_migrate: bool = True
-    request_timeout_seconds: float = 60.0
+
+    @field_validator(
+        "store_provider",
+        "llm_provider",
+        "embedding_provider",
+        "retrieval_mode",
+        "reranker_provider",
+        mode="before",
+    )
+    @classmethod
+    def _normalize_choice(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 @lru_cache

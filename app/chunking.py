@@ -1,6 +1,6 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
 from app.config import Settings, get_settings
 from app.textutil import split_sentences
@@ -59,12 +59,12 @@ def load_documents(corpus_dir: Path) -> list[tuple[Document, list[tuple[str, str
         articles = []
         for section in re.split(r"(?m)^## ", body):
             section = section.strip()
-            match = re.match(r"(Art\.\s*\d+\s*º?)\s*(.*)", section, flags=re.S)
+            match = re.match(r"(Art\.\s*(\d+)\s*º?)\s*(.*)", section, flags=re.DOTALL)
             if not match:
                 continue
             label = re.sub(r"\s+", " ", match.group(1)).strip()
-            number = int(re.search(r"\d+", label).group())
-            content = match.group(2).strip()
+            number = int(match.group(2))
+            content = match.group(3).strip()
             articles.append((label, content, number))
         documents.append((document, articles))
     return documents
@@ -91,7 +91,9 @@ def _blocks(text: str, max_chars: int) -> list[str]:
     return blocks or [text.strip()]
 
 
-def chunk_document(document: Document, articles: list[tuple[str, str, int]], settings: Settings | None = None) -> list[Chunk]:
+def chunk_document(
+    document: Document, articles: list[tuple[str, str, int]], settings: Settings | None = None
+) -> list[Chunk]:
     settings = settings or get_settings()
     chunks: list[Chunk] = []
     max_chars = settings.chunk_max_chars
