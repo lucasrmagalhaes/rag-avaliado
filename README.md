@@ -13,6 +13,15 @@ O que este repositório mostra:
 
 > O corpus é a **publicação original** das normas na Câmara dos Deputados, não o texto consolidado vigente. A CLT aqui é a de 1943: o adicional de hora suplementar nela é de 20%. Não use o projeto como consulta jurídica.
 
+| Para ver | Onde |
+| --- | --- |
+| Rodar e perguntar | [Rodar em dois comandos](#rodar-em-dois-comandos) |
+| Como funciona | [Arquitetura](#arquitetura) e [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
+| Os números e o que eles permitem concluir | [Avaliação](#avaliação) e [docs/AVALIACAO.md](docs/AVALIACAO.md) |
+| O contrato HTTP, com erros e configuração | [docs/API.md](docs/API.md) |
+| Postgres, Docker, logs e Cloud Run | [docs/OPERACAO.md](docs/OPERACAO.md) |
+| O que não funciona bem | [Limitações](#limitações) |
+
 ## Rodar em dois comandos
 
 Precisa de Python 3.11 ou mais novo. O primeiro uso baixa o modelo de embeddings (cerca de 240 MB).
@@ -94,22 +103,17 @@ flowchart LR
   ci[CI: evaluate.py] -->|pisos de qualidade| grafo
 ```
 
-| Nó | O que faz |
-| --- | --- |
-| `retrieve` | Busca os 5 trechos no modo pedido e guarda o cosseno do melhor trecho vetorial |
-| `refuse` | Responde que o corpus não cobre a pergunta. Nenhum LLM é chamado |
-| `generate` | Monta o prompt com os trechos numerados e chama o provedor |
-| `check_citations` | Remove da resposta os `[n]` que apontam para trecho inexistente e marca os trechos citados |
+Uma pergunta passa por até quatro nós. `retrieve` busca os 5 trechos e guarda o cosseno do melhor. Se ele fica abaixo do limiar, `refuse` responde sem chamar modelo nenhum. Caso contrário, `generate` monta o prompt com os trechos numerados, e `check_citations` remove da resposta qualquer `[n]` que aponte para trecho inexistente.
 
-Modos de busca (`modo` na requisição, ou `RETRIEVAL_MODE`):
-
-| Modo | O que faz |
+| Modo de busca | O que faz |
 | --- | --- |
 | `vector` | Cosseno no pgvector |
 | `lexical` | BM25 (Okapi) |
 | `rrf` (padrão) | Vetor e BM25 fundidos por Reciprocal Rank Fusion, k = 60. No empate, o trecho da lista vetorial vem antes |
 | `hybrid` | RRF mais um prior proporcional ao BM25 (até 0,05) |
-| `hybrid_rerank` | `hybrid` reordenado por um reranker lexical (cobertura de termos, número do artigo, nome da lei) |
+| `hybrid_rerank` | `hybrid` reordenado por um reranker lexical |
+
+[docs/ARQUITETURA.md](docs/ARQUITETURA.md) tem o diagrama de sequência de uma pergunta, o modelo de dados, o fluxo de ingestão e um exemplo real, com números, de como o desempate do RRF decide o resultado.
 
 Estrutura:
 
@@ -131,132 +135,54 @@ data/
   corpus/        as cinco normas em Markdown, com a URL oficial no frontmatter
   eval/          perguntas, paráfrases, perguntas fora do corpus e pisos
 reports/         relatório da última avaliação versionada
-tests/           113 testes, sem rede e sem chave
+tests/           TESTCOUNT testes, sem rede e sem chave
+docs/            arquitetura, avaliação, API, operação e auditoria
 ```
 
 ## Avaliação
 
-Execução de 4 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json), com uma linha por pergunta em [`reports/eval_latest_rows.jsonl`](reports/eval_latest_rows.jsonl).
-
-- Postgres 16.2 com pgvector 0.6.2, Python 3.12, CPU.
-- Embeddings: `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, ONNX via fastembed).
-- LLM: `mock`. Nenhuma chamada paga.
-- 451 trechos, k = 5.
-
-Para repetir:
+Execução de 4 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json): Postgres 16.2 com pgvector 0.6.2, embeddings `paraphrase-multilingual-MiniLM-L12-v2`, LLM mock, 451 trechos, k = 5. Nenhuma chamada paga.
 
 ```bash
-STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json   # sem banco
-DATABASE_URL=postgresql://... .venv/bin/python scripts/ingest.py && .venv/bin/python scripts/evaluate.py   # Postgres
+STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json
 ```
 
-As duas formas deram as mesmas taxas de acerto e de recusa. Das 520 linhas, 5 trocaram a ordem de trechos empatados, e um MRR mudou (0,404 no Postgres, 0,394 em memória, no modo `hybrid` do conjunto parafraseado).
+O comando acima repete a avaliação sem banco e dá as mesmas taxas de acerto e de recusa.
 
-### Conjuntos de perguntas
+São dois conjuntos de 50 perguntas com gabarito. O **original** usa o vocabulário da lei. O **parafraseado** reescreve as mesmas 50 em linguagem do dia a dia, sem número de artigo. As paráfrases foram escritas de uma vez, antes de qualquer medição.
 
-| Arquivo | Perguntas | Como foi escrito |
-| --- | ---: | --- |
-| `data/eval/questions.json` | 50 | Usa o vocabulário da lei. 14 delas citam o número do artigo |
-| `data/eval/questions_paraphrased.json` | 50 | As mesmas 50, reescritas em linguagem do dia a dia, sem número de artigo e quase sempre sem o nome da lei |
-| `data/eval/out_of_corpus.json` | 20 | 10 sem relação com direito e 10 jurídicas sobre normas que não estão no corpus |
+**Hit@5**: o artigo esperado aparece entre os 5 trechos. **IC 95%**: intervalo de Wilson. **MRR**: 1 dividido pela posição do primeiro trecho do artigo certo.
 
-As paráfrases e as perguntas fora do corpus foram escritas de uma vez, antes de qualquer medição, e não foram ajustadas depois de ver o resultado.
+| Modo | Original: Hit@5 | IC 95% | MRR | Parafraseado: Hit@5 | IC 95% | MRR |
+| --- | ---: | :---: | ---: | ---: | :---: | ---: |
+| `vector` | 0,700 | 0,56 a 0,81 | 0,505 | 0,600 | 0,46 a 0,72 | 0,448 |
+| `lexical` | 0,900 | 0,79 a 0,96 | 0,830 | 0,480 | 0,35 a 0,61 | 0,371 |
+| **`rrf`** (padrão) | **0,940** | 0,84 a 0,98 | 0,790 | **0,640** | 0,50 a 0,76 | **0,451** |
+| `hybrid` | **0,940** | 0,84 a 0,98 | **0,858** | 0,540 | 0,40 a 0,67 | 0,404 |
+| `hybrid_rerank` | 0,900 | 0,79 a 0,96 | 0,825 | 0,420 | 0,29 a 0,56 | 0,285 |
 
-### Recuperação
+O que a tabela diz:
 
-**Hit@5**: o artigo esperado aparece entre os 5 trechos recuperados. **IC 95%**: intervalo de Wilson do Hit@5. **MRR**: 1 dividido pela posição do primeiro trecho do artigo certo. **Cobertura**: fração dos termos da resposta do gabarito que aparece nos 5 trechos, juntos. Cada pergunta tem um artigo esperado, então recall@5 é igual a hit@5 e não ganhou coluna.
+1. **O 0,940 depende do vocabulário.** Quando a pergunta deixa de repetir as palavras da lei, o modo padrão cai para 0,640. O número que descreve um usuário real está mais perto do segundo.
+2. **A ordem entre vetor e BM25 inverte.** O BM25 ganha no original (0,900 contra 0,700) e perde no parafraseado (0,480 contra 0,600). A fusão é o único modo que fica em primeiro nos dois.
+3. **O modo padrão mudou por causa desta medição.** O `hybrid` era o padrão. Ele tem MRR melhor no original e perde no parafraseado, 6 perguntas a 1. A diferença entre os dois é quem ganha o empate do RRF, e isso está medido em [Sensibilidade ao prior léxico](docs/AVALIACAO.md#sensibilidade-ao-prior-léxico).
+4. **Com 50 perguntas, os intervalos se sobrepõem.** A vantagem do `rrf` sobre o `hybrid` é uma indicação, não uma prova, e foi decidida nos mesmos dados em que é reportada.
 
-Conjunto original:
-
-| Modo | Hit@5 | IC 95% | MRR | Cobertura |
-| --- | ---: | :---: | ---: | ---: |
-| `vector` | 0,700 | 0,56 a 0,81 | 0,505 | 0,671 |
-| `lexical` | 0,900 | 0,79 a 0,96 | 0,830 | 0,845 |
-| **`rrf`** (padrão) | **0,940** | 0,84 a 0,98 | 0,790 | 0,846 |
-| `hybrid` | **0,940** | 0,84 a 0,98 | **0,858** | **0,868** |
-| `hybrid_rerank` | 0,900 | 0,79 a 0,96 | 0,825 | 0,842 |
-
-Conjunto parafraseado:
-
-| Modo | Hit@5 | IC 95% | MRR | Cobertura |
-| --- | ---: | :---: | ---: | ---: |
-| `vector` | 0,600 | 0,46 a 0,72 | 0,448 | **0,678** |
-| `lexical` | 0,480 | 0,35 a 0,61 | 0,371 | 0,464 |
-| **`rrf`** (padrão) | **0,640** | 0,50 a 0,76 | **0,451** | 0,649 |
-| `hybrid` | 0,540 | 0,40 a 0,67 | 0,404 | 0,571 |
-| `hybrid_rerank` | 0,420 | 0,29 a 0,56 | 0,285 | 0,480 |
-
-O que as tabelas dizem:
-
-1. **O conjunto original favorece a busca léxica.** As perguntas repetem as palavras da lei. Nas 14 que citam o número do artigo, `lexical` e `rrf` acertam todas, e `vector` acerta 9 (0,643). Nas outras 36: `vector` 0,722, `lexical` 0,861, `rrf` 0,917.
-2. **Na paráfrase a ordem inverte.** O vetor (0,600) passa o BM25 (0,480), e todos caem. O 0,940 do conjunto original não descreve o que um usuário real veria.
-3. **A fusão é o modo mais estável.** Ela tem o melhor Hit@5 nos dois conjuntos. Pergunta a pergunta, no parafraseado, o `rrf` acerta 10 que o BM25 erra e erra 2 que ele acerta. Contra o vetor a vantagem é pequena: 7 a 5.
-4. **O prior léxico e o reranker atrapalham na paráfrase.** O `hybrid` era o modo padrão. Ele empata com o `rrf` em Hit@5 no conjunto original, com MRR e cobertura melhores, e perde no parafraseado: 6 perguntas a 1. O reranker lexical é o pior modo híbrido nos dois conjuntos. Por isso o padrão passou a ser `rrf`.
-5. **Com 50 perguntas, os intervalos se sobrepõem.** A diferença entre `rrf` e `hybrid` no parafraseado é uma indicação, não uma prova. Não há conjunto separado de validação: a troca do padrão foi decidida nos mesmos dados em que é reportada.
-
-Latência do modo `rrf` nesta execução, por pergunta, com o mock: p50 de 19,2 ms e p95 de 37,9 ms no Postgres. Ela varia bastante com a máquina e não inclui LLM de verdade.
-
-### Sensibilidade ao prior léxico
-
-O modo `hybrid` soma ao RRF um prior de até `LEXICAL_PRIOR_ALPHA`, proporcional ao BM25 do trecho. `scripts/sweep_prior.py` mede o efeito do peso (alpha = 0 é o `rrf`):
-
-| alpha | Original: Hit@5 | MRR | Parafraseado: Hit@5 | MRR |
-| ---: | ---: | ---: | ---: | ---: |
-| 0 | 0,940 | 0,790 | 0,640 | 0,451 |
-| 0,002 | 0,940 | 0,842 | 0,520 | 0,412 |
-| 0,01 | 0,940 | 0,842 | 0,520 | 0,412 |
-| 0,03 | 0,940 | 0,848 | 0,540 | 0,401 |
-| 0,05 | 0,940 | 0,858 | 0,540 | 0,404 |
-| 0,1 | 0,920 | 0,853 | 0,500 | 0,377 |
-
-O salto está entre 0 e 0,002, não no tamanho do prior. O motivo é o desempate: no RRF, um trecho que só o vetor achou na posição 3 empata com um que só o BM25 achou na posição 3. Sem prior, o trecho do vetor vem antes. Qualquer prior, por menor que seja, entrega todos esses empates ao BM25. Ou seja, o que separa `rrf` de `hybrid` neste corpus é quem ganha o empate, e a escolha certa depende de como o usuário escreve: vocabulário da lei favorece o BM25, linguagem comum favorece o vetor.
-
-### O que foi testado e não entrou
-
-| Experimento | Resultado | Como repetir |
-| --- | --- | --- |
-| Caminho da seção ("Capítulo V > Seção III") no texto indexado de cada trecho | Piorou. `rrf`: 0,940 para 0,920 no original e 0,640 para 0,580 no parafraseado. A recusa de perguntas sem relação caiu de 10 para 8 em 10. Medido em memória | `CHUNK_SECTION_CONTEXT=true STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --skip-gate --report reports/tmp/secao.json` |
-| Reranker neural (`BAAI/bge-reranker-v2-m3-int8`, via fastembed) | Sem número. Na máquina desta revisão (cerca de 3 GB de RAM livre) o processo foi morto por falta de memória e, com lote de 4, não terminou uma pergunta em 4 minutos | Não está no código |
-| Embeddings maiores (`paraphrase-multilingual-mpnet-base-v2`, 768 dimensões) | Sem número, pelo mesmo motivo: a ingestão foi morta por falta de memória | `EMBEDDING_MODEL=... EMBEDDING_DIM=768` e nova ingestão |
-
-### Recusa
-
-A pergunta é recusada quando o cosseno do melhor trecho vetorial fica abaixo de `REFUSAL_MIN_SIMILARITY` (0,36).
+Recusa, com limiar de similaridade 0,36:
 
 | Grupo | Perguntas | Recusadas |
 | --- | ---: | ---: |
 | Fora do corpus, sem relação com direito | 10 | 10 |
 | Fora do corpus, jurídicas | 10 | 1 |
-| Dentro do corpus, conjunto original | 50 | 0 |
-| Dentro do corpus, conjunto parafraseado | 50 | 0 |
+| Dentro do corpus, original e parafraseado | 100 | 0 |
 
-O limiar barra o que não tem nada a ver e não custa nenhuma pergunta válida nestes conjuntos. Ele **não** barra pergunta jurídica vizinha: "Qual é a pena para o crime de furto?" tem similaridade 0,67 com o melhor trecho do corpus e passa. O valor 0,36 foi escolhido olhando estes mesmos conjuntos (a maior similaridade do grupo sem relação foi 0,348, e a menor de uma pergunta válida foi 0,376), então os 10 de 10 são otimistas. O limiar vale para este modelo de embeddings e precisa ser medido de novo se o modelo mudar.
+O limiar barra o que não tem nada a ver e **não** barra pergunta jurídica vizinha: "Qual é a pena para o crime de furto no Código Penal?" passa com similaridade 0,668 e recebe uma resposta tirada dos crimes do CDC.
 
-### Resposta
+A resposta em si não está avaliada: com o mock, ela é cópia do contexto, e a fidelidade vale 1,000 por construção.
 
-Com o LLM mock, a resposta é feita de frases copiadas do contexto. A **fidelidade** lexical (fração dos termos de cada frase que aparece em algum trecho) dá 1,000 por construção e só passa a medir alguma coisa com um LLM de verdade. A **relevância** (F1 de termos contra a resposta do gabarito) ficou em 0,368 no conjunto original e 0,149 no parafraseado, no modo `rrf`. Ela mede o mock, que é fraco, mais do que a busca.
+O CI roda a mesma avaliação e falha se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) cair: há piso para o `rrf` nos dois conjuntos, para o vetor e o BM25 isolados e para a recusa.
 
-Nenhuma linha desta seção usa LLM pago. Para medir com um:
-
-```bash
-LLM_PROVIDER=gemini GEMINI_API_KEY=... GEMINI_MODEL=... .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_pago.json
-```
-
-### Pisos de qualidade no CI
-
-`scripts/evaluate.py` termina com erro se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) não for atingido:
-
-| Conjunto | Modo | Piso | Medido |
-| --- | --- | --- | --- |
-| original | `rrf` | Hit@5 ≥ 0,86 e MRR ≥ 0,72 | 0,940 e 0,790 |
-| original | `vector` | Hit@5 ≥ 0,64 | 0,700 |
-| original | `lexical` | Hit@5 ≥ 0,82 | 0,900 |
-| parafraseado | `rrf` | Hit@5 ≥ 0,56 | 0,640 |
-| parafraseado | `vector` | Hit@5 ≥ 0,50 | 0,600 |
-| fora do corpus, sem relação | padrão | recusa ≥ 0,90 | 1,000 |
-| original e parafraseado | padrão | recusa indevida ≤ 0,02 e ≤ 0,04 | 0,000 e 0,000 |
-
-Cada piso fica de três a cinco perguntas abaixo do medido. Há piso para o vetor e para o BM25 isolados: uma regressão em um lado só não se esconde atrás da fusão.
+[docs/AVALIACAO.md](docs/AVALIACAO.md) tem a saída completa do script, a cobertura do contexto, os erros pergunta a pergunta, os experimentos que pioraram o resultado e a lista do que esta avaliação não mede.
 
 ## Rodar com Postgres
 
@@ -267,9 +193,7 @@ docker compose up --build -d
 curl -s http://127.0.0.1:8000/health
 ```
 
-O compose sobe Postgres 16 com pgvector e a API. Com `AUTO_INGEST=true` (padrão do compose), a API grava o corpus na primeira subida. Não validei o `Dockerfile` nem o compose em execução nesta revisão, porque a máquina não tinha Docker. Os dois foram revisados à mão.
-
-Sem Docker, com um Postgres que tenha a extensão `vector` disponível:
+Sem Docker, com um Postgres que tenha a extensão `vector`:
 
 ```bash
 cp .env.example .env             # ajuste DATABASE_URL
@@ -277,32 +201,21 @@ cp .env.example .env             # ajuste DATABASE_URL
 .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 
-### Configuração
+O `Dockerfile` e o compose não foram executados nesta revisão, porque a máquina não tinha Docker. Foram revisados à mão. O caminho sem Docker foi executado contra Postgres 16.2.
 
-Todas as variáveis estão em [`.env.example`](.env.example). As principais:
+As variáveis que mais importam (a lista completa está em [docs/API.md](docs/API.md#configuração)):
 
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
 | `STORE_PROVIDER` | `postgres` | `memory` roda sem banco |
 | `LLM_PROVIDER` | `mock` | `openai` ou `gemini`. Sem a chave, cai no mock e a resposta marca `fallback_mock` |
 | `OPENAI_MODEL`, `GEMINI_MODEL` | vazio | Obrigatório com provedor pago. Não há modelo padrão |
-| `OPENAI_BASE_URL` | API da OpenAI | Qualquer servidor compatível com `/chat/completions` |
 | `RETRIEVAL_MODE` | `rrf` | Modo quando a requisição não informa |
 | `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` desliga a recusa |
 | `API_KEY` | vazio | Se preenchida, `/perguntar` exige o cabeçalho `X-API-Key` |
 | `RATE_LIMIT_PER_MINUTE` | `30` | Por IP, em memória. `0` desliga |
-| `DB_POOL_SIZE` | `5` | Conexões do pool com o Postgres |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | vazio | Com as duas, cada pergunta vira um trace |
 
-### Endpoints
-
-| Rota | O que devolve |
-| --- | --- |
-| `POST /perguntar` | Resposta, citações, se houve recusa, provedor e latência |
-| `GET /health` | Estado do armazenamento e número de trechos. 503 se o banco não responde |
-| `GET /modos` | Modos de busca e o padrão |
-| `GET /relatorio` | O `reports/eval_latest.json` versionado |
-| `GET /` | Página com formulário |
+Rotas: `POST /perguntar`, `GET /health`, `GET /modos`, `GET /relatorio` e a página em `GET /`. Os exemplos de resposta, inclusive 401, 422, 429 e 503, estão em [docs/API.md](docs/API.md). Logs, Langfuse, Cloud Run e problemas comuns estão em [docs/OPERACAO.md](docs/OPERACAO.md).
 
 ## Testes e CI
 
@@ -331,43 +244,26 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) tem dois jobs:
 | Decisão | Por quê | Custo |
 | --- | --- | --- |
 | Postgres com pgvector, sem banco vetorial dedicado | Um serviço só para vetor, texto e metadados, com transação | HNSW é aproximado: com `ef_search` padrão ele errou o vizinho mais próximo em uma pergunta. O projeto usa 200 |
-| BM25 em Python, não `ts_rank` | `ts_rank` não é BM25: não usa a raridade do termo no corpus (IDF). Em Python a fórmula é a mesma no Postgres e em memória | O corpus fica em memória até 5 mil trechos. Acima disso o `tsvector` escolhe 40 candidatos e o BM25 só reordena |
-| RRF em vez de combinar pontuações | Cosseno e BM25 têm escalas diferentes. O RRF só usa posição | Perde a informação de quão à frente o primeiro colocado está. O modo `hybrid` tenta devolver isso e piorou na paráfrase |
-| Um artigo por trecho, com lei e artigo no cabeçalho | A unidade de citação de uma norma é o artigo | Artigos longos (o Art. 5º da LGPD) viram vários trechos, e acertar o artigo não garante acertar o inciso |
-| RRF com desempate a favor do vetor como padrão | Melhor Hit@5 nos dois conjuntos | No conjunto original o `hybrid` tem MRR melhor (0,858 contra 0,790). Quem pergunta com as palavras da lei perde posição |
-| Recusa por limiar de similaridade | Não precisa de LLM e roda no CI | Não separa pergunta jurídica vizinha. Para isso é preciso um juiz |
-| Mock extrativo como LLM padrão | CI e avaliação sem chave e sem custo | As métricas de resposta medem o mock. Só a recuperação e a recusa estão de fato avaliadas |
-| Avaliação lexical, sem RAGAS ou DeepEval | Determinística e gratuita | Fidelidade e relevância por sobreposição de termos são aproximações fracas |
-| Repositório em memória ao lado do Postgres | Testes e avaliação rodam em qualquer máquina | Duas implementações do mesmo contrato para manter. Os testes rodam nas duas |
-| LLM por HTTP direto, sem SDK | Duas chamadas simples, menos dependências, fácil de simular em teste | Sem streaming, e só a conexão é repetida em caso de falha |
+| BM25 em Python, não `ts_rank` | `ts_rank` não usa a raridade do termo no corpus (IDF). Em Python a fórmula é a mesma no Postgres e em memória | O corpus fica em memória até 5 mil trechos |
+| RRF com desempate a favor do vetor como padrão | Melhor Hit@5 nos dois conjuntos, sem reconciliar escalas | Quem pergunta com as palavras da lei perde posição: MRR de 0,790 contra 0,858 do `hybrid` |
+| Um artigo por trecho, com lei e artigo no cabeçalho | A unidade de citação de uma norma é o artigo | Artigos longos viram vários trechos, e acertar o artigo não garante acertar o inciso |
+| Recusa por limiar de similaridade | Não precisa de LLM e roda no CI | Não separa pergunta jurídica vizinha |
+| Mock extrativo como LLM padrão | CI e avaliação sem chave e sem custo | Só a recuperação e a recusa estão de fato avaliadas |
+| LLM por HTTP direto, sem SDK | Duas chamadas simples, fáceis de simular em teste | Sem streaming |
+| Dois armazenamentos atrás do mesmo contrato | Testes e avaliação rodam em qualquer máquina | Duas implementações para manter. Os testes rodam nas duas |
+
+Cada linha está desenvolvida, com a alternativa descartada, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#decisões-e-trade-offs).
 
 ## Limitações
 
-- **Acerto por artigo, não por trecho.** Para "O que a LGPD considera dado pessoal?", o modo padrão devolve dois trechos do Art. 5º, o que conta como acerto, mas nenhum é o que tem a definição (`lgpd-art-5-p1`). Esse trecho é o primeiro no BM25 e o 42º no vetor, e o RRF com 20 candidatos por lista o deixa de fora. O modo `hybrid` acerta esse caso. A coluna de cobertura existe para mostrar esse tipo de erro.
+- **Acerto por artigo, não por trecho.** Para "O que a LGPD considera dado pessoal?", o modo padrão devolve dois trechos do Art. 5º, o que conta como acerto, mas nenhum é o que tem a definição (`lgpd-art-5-p1`). Esse trecho é o primeiro no BM25 e o 42º no vetor, e o RRF com 20 candidatos por lista o deixa de fora. O modo `hybrid` acerta esse caso. A conta está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado).
 - **Conjunto pequeno e de um autor só.** 50 perguntas e 50 paráfrases, com intervalos de mais ou menos 0,13. As paráfrases foram escritas por quem conhece o corpus.
 - **Nenhuma medição com LLM de verdade.** Os clientes OpenAI e Gemini têm teste com transporte simulado, mas nunca foram chamados contra a API nesta revisão.
-- **Recusa otimista.** O limiar foi calibrado nos mesmos dados em que é reportado, e 9 de 10 perguntas jurídicas fora do corpus passam.
+- **Recusa otimista, e resposta errada com citação verdadeira.** O limiar foi calibrado nos mesmos dados em que é reportado, e 9 de 10 perguntas jurídicas fora do corpus passam. A pergunta sobre furto recebe uma pena tirada do Art. 66 do CDC.
 - **Corpus desatualizado.** É a publicação original. A LGPD não tem as alterações de 2019, e a CLT é a de 1943.
 - **Langfuse não verificado.** A integração usa a API de ingestão em lote. A versão anterior deste README registrava que o Langfuse Cloud deixou de aceitar essa API em 16/11/2026. Não conferi essa informação nem testei contra um servidor real.
 - **Limite de taxa por processo.** Com mais de uma réplica, cada uma conta sozinha. Atrás de um proxy, o IP visto é o do proxy.
-- **Deploy não executado.** O workflow de Cloud Run existe e nunca rodou.
-
-## Deploy no Cloud Run (não executado)
-
-O `Dockerfile` usa a variável `PORT` e roda sem root. O Postgres fica fora do Cloud Run (Supabase, Cloud SQL ou outro com pgvector), e a connection string vai em um segredo:
-
-```bash
-gcloud run deploy rag-avaliado \
-  --source . \
-  --region southamerica-east1 \
-  --port 8080 \
-  --memory 1Gi \
-  --no-allow-unauthenticated \
-  --set-env-vars LLM_PROVIDER=mock,EMBEDDING_PROVIDER=local,AUTO_MIGRATE=true \
-  --set-secrets DATABASE_URL=rag-database-url:latest
-```
-
-O cliente usa `prepare_threshold=None`, que convive com o pooler do Supabase em modo transação. A ingestão é um passo separado, contra o mesmo `DATABASE_URL`. O workflow [`deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml) faz o mesmo deploy por disparo manual e exige os segredos `GCP_SA_KEY` e `GCP_PROJECT`. Para abrir a URL ao público, defina `API_KEY` e troque a flag por `--allow-unauthenticated`.
+- **Docker, CI e deploy não executados.** O `Dockerfile`, o compose, o workflow de CI e o de Cloud Run foram revisados à mão. A lista do que rodou e do que não rodou está em [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado).
 
 ## Corpus
 
@@ -389,7 +285,7 @@ A URL oficial de cada norma está no frontmatter do arquivo. `scripts/build_corp
 4. Recusa em dois estágios: limiar barato e, acima dele, o LLM decide se o contexto responde.
 5. Conjunto de validação separado, escrito por outra pessoa, para escolher limiar e modo sem olhar o teste.
 6. Texto consolidado no lugar da publicação original, com versão do corpus.
-7. Trace por OpenTelemetry no lugar da ingestão em lote do Langfuse.
+7. Trace e métricas por OpenTelemetry no lugar da ingestão em lote do Langfuse, com log estruturado.
 
 ## Licença
 

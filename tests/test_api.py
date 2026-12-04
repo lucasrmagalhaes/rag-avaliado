@@ -120,6 +120,22 @@ def test_provider_failure_is_502_without_details(client_for):
     assert "500" not in response.text
 
 
+def test_unexpected_failure_is_500_without_details(client_for):
+    class Broken:
+        provider = "quebrado"
+
+        def generate(self, question, contexts):
+            raise RuntimeError("falha com postgresql://usuario:senha-secreta@host/banco")
+
+    runtime = build_runtime()
+    load_sample(runtime)
+    runtime.graph = compile_graph(runtime.store, runtime.embedder, Broken(), runtime.settings)
+    response = client_for(runtime).post("/perguntar", json=QUESTION)
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Falha interna ao responder."}
+    assert "senha-secreta" not in response.text
+
+
 def test_invented_citation_is_removed_from_the_answer(client_for):
     class Inventor:
         provider = "inventor"
