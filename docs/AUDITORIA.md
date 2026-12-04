@@ -118,10 +118,32 @@ Em ordem de impacto. O que foi feito está marcado no fim deste arquivo.
 | 4.2 README | Reescrito | README |
 | 4.3 Deploy aberto | Flag trocada para `--no-allow-unauthenticated` | Workflow. Continua sem ter sido executado |
 
+### Segunda rodada
+
+Revisão do que a primeira rodada deixou, com o mesmo critério.
+
+| Achado novo | Situação | Como conferir |
+| --- | --- | --- |
+| Títulos de seção ("SEÇÃO IV / Das Práticas Abusivas") ficavam no fim do artigo anterior e entravam no texto indexado dele | Corrigido no fatiamento. O corpus passou de 459 para 451 trechos | `tests/test_text_and_chunking.py::test_no_corpus_chunk_carries_a_section_heading` |
+| Uma conexão nova com o Postgres a cada consulta | Pool de conexões (`psycopg-pool`), fechado no encerramento da API | `tests/test_retrieval_units.py::test_pool_reuses_connections_and_reopens_after_close` |
+| Com o banco fora do ar, `/health` esperava o timeout de conexão | Responde 503 no tempo do pool (5 s) | `tests/test_api.py::test_unreachable_database_answers_503_within_the_pool_timeout` |
+| O acerto por artigo escondia o caso "artigo certo, trecho errado" | Métrica de cobertura (`context_recall`) na avaliação | Tabelas do README |
+| A diferença entre `rrf` e `hybrid` não tinha explicação | Varredura do prior: o que muda o resultado é o desempate do RRF, não o tamanho do prior | `scripts/sweep_prior.py`, seção "Sensibilidade ao prior léxico" do README |
+| Nenhum log por pergunta | Uma linha com modo, recusa, similaridade e latência, sem o texto da pergunta | `tests/test_api.py::test_request_log_has_the_metrics_but_not_the_question` |
+| O mock completava a resposta com frases sem relação | Frases com menos da metade da pontuação da melhor ficam de fora | `tests/test_llm.py::test_mock_answer_leaves_out_sentences_much_weaker_than_the_best` |
+| O exemplo de abertura do README era um caso de falha | Trocado por um caso que funciona. A falha foi para "Limitações", com a causa | README |
+
+Experimentos que não entraram:
+
+- **Caminho da seção no texto indexado**: medido, piorou nos dois conjuntos. Fica como opção desligada (`CHUNK_SECTION_CONTEXT`).
+- **Reranker neural** (`bge-reranker-v2-m3-int8`) e **embeddings maiores** (`paraphrase-multilingual-mpnet-base-v2`): os dois processos foram mortos por falta de memória nesta máquina (cerca de 3 GB livres). Não há número, e nada disso está no código.
+
+Totais ao fim da segunda rodada: 113 testes (86 sem Postgres), cobertura de 95% com Postgres e 91% sem, ruff e mypy strict sem apontamentos.
+
 ### O que a avaliação nova mostrou
 
-- O número publicado antes (0,940 de hit@5 no modo `hybrid`) se reproduz, mas depende do vocabulário das perguntas. Nas paráfrases, o mesmo modo fica em 0,520.
-- O RRF puro empata com o `hybrid` no conjunto original e ganha no parafraseado (0,640). O padrão passou de `hybrid` para `rrf`.
+- O número publicado antes (0,940 de hit@5 no modo `hybrid`) se reproduz, mas depende do vocabulário das perguntas. Nas paráfrases, o mesmo modo fica em 0,540 (0,520 antes da correção dos títulos de seção).
+- O RRF puro empata com o `hybrid` em Hit@5 no conjunto original e ganha no parafraseado (0,640 contra 0,540, com o corpus de 451 trechos). O padrão passou de `hybrid` para `rrf`.
 - O reranker lexical piora o resultado nos dois conjuntos.
 - O HNSW com `ef_search` padrão errou o vizinho mais próximo em uma pergunta de um corpus de 459 trechos. O valor subiu para 200.
 
@@ -130,5 +152,4 @@ Em ordem de impacto. O que foi feito está marcado no fim deste arquivo.
 - Dockerfile, compose e os dois workflows foram revisados, não executados (máquina sem Docker, e nada foi enviado ao GitHub).
 - Nenhuma chamada real a OpenAI, Gemini ou Langfuse. Os clientes só têm teste com transporte simulado.
 - O limiar de recusa e a troca do modo padrão foram decididos nos mesmos dados em que são reportados. Falta um conjunto de validação.
-- Sem pool de conexões.
 - O ambiente em que a auditoria rodou tinha uma `GEMINI_API_KEY` exportada. Ela não foi usada, não foi gravada em arquivo e os testes passaram a ignorar chaves do ambiente.
