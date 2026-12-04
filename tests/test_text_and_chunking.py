@@ -3,7 +3,15 @@ from pathlib import Path
 
 import pytest
 
-from app.chunking import Document, chunk_document, load_chunks, parse_frontmatter
+from app.chunking import (
+    Article,
+    Document,
+    chunk_document,
+    load_chunks,
+    load_documents,
+    parse_frontmatter,
+    split_trailing_headings,
+)
 from app.textutil import article_number, fold, mentioned_articles, split_sentences, tokens
 from tests.conftest import make_settings
 
@@ -42,7 +50,7 @@ def test_frontmatter_is_required():
 def test_long_article_is_split_and_every_chunk_keeps_law_and_article():
     document = Document("x", "Lei X", "Lei X de teste", "https://example.test/x", "teste")
     paragraph = "Esta frase tem um tamanho razoável para o teste de fatiamento. "
-    articles = [("Art. 9º", "\n".join([paragraph * 3] * 4), 9)]
+    articles = [Article("Art. 9º", "\n".join([paragraph * 3] * 4), 9)]
     chunks = chunk_document(document, articles, make_settings(chunk_max_chars=300))
     assert len(chunks) > 1
     assert [item.id for item in chunks] == [f"x-art-9-p{index}" for index in range(1, len(chunks) + 1)]
@@ -80,3 +88,84 @@ def test_every_expected_article_exists_in_the_corpus(name):
 def test_paraphrases_do_not_cite_article_numbers():
     questions = json.loads((ROOT / "data" / "eval" / "questions_paraphrased.json").read_text(encoding="utf-8"))
     assert [item["id"] for item in questions if mentioned_articles(item["question"])] == []
+
+
+def test_headings_after_an_article_are_removed_from_its_text():
+    body = "Texto do artigo.\n§ 1º Parágrafo.\nCAPÍTULO IV\nDa Qualidade de Produtos\ne Serviços\nSEÇÃO I\nDa Proteção à Saúde"
+    text, headings = split_trailing_headings(body)
+    assert text == "Texto do artigo.\n§ 1º Parágrafo."
+    assert headings == [
+        ("capitulo", "Capítulo IV: Da Qualidade de Produtos e Serviços"),
+        ("secao", "Seção I: Da Proteção à Saúde"),
+    ]
+    assert split_trailing_headings("Só texto. A seção de que trata o caput.") == (
+        "Só texto. A seção de que trata o caput.",
+        [],
+    )
+
+
+CORPUS_WITH_HEADINGS = """---
+id: x
+law: Lei X
+title: Lei X de teste
+source_url: https://example.test/x
+edition: teste
+---
+
+## Art. 1º
+
+Primeiro artigo.
+CAPÍTULO II
+Dos Direitos
+Seção I
+Das Regras Gerais
+
+## Art. 2º
+
+Segundo artigo.
+Seção II
+Das Exceções
+
+## Art. 3º
+
+Terceiro artigo.
+CAPÍTULO III
+Das Sanções
+
+## Art. 4º
+
+Quarto artigo.
+"""
+
+
+def test_section_path_follows_the_article_and_resets_lower_levels(tmp_path):
+    (tmp_path / "x.md").write_text(CORPUS_WITH_HEADINGS, encoding="utf-8")
+    [(document, articles)] = load_documents(tmp_path)
+    assert [article.content for article in articles] == [
+        "Primeiro artigo.",
+        "Segundo artigo.",
+        "Terceiro artigo.",
+        "Quarto artigo.",
+    ]
+    assert [article.section for article in articles] == [
+        "",
+        "Capítulo II: Dos Direitos > Seção I: Das Regras Gerais",
+        "Capítulo II: Dos Direitos > Seção II: Das Exceções",
+        "Capítulo III: Das Sanções",
+    ]
+    plain = chunk_document(document, articles, make_settings())
+    assert "Dos Direitos" not in plain[1].search_text
+    with_context = chunk_document(document, articles, make_settings(chunk_section_context=True))
+    assert (
+        "Capítulo II: Dos Direitos > Seção I: Das Regras Gerais. Art. 2º. Segundo artigo."
+        in with_context[1].search_text
+    )
+    assert with_context[1].content == plain[1].content == "Lei X. Art. 2º.\nSegundo artigo."
+
+
+def test_no_corpus_chunk_carries_a_section_heading():
+    import re
+
+    _, chunks = load_chunks(ROOT / "data" / "corpus", make_settings())
+    heading = re.compile(r"(?mi)^(t[íi]tulo|cap[íi]tulo|se[çc][ãa]o|subse[çc][ãa]o)\s+\S+$")
+    assert [item.id for item in chunks if heading.search(item.content)] == []

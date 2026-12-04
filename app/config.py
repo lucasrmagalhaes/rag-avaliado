@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     hnsw_ef_search: int = 200
     reranker_provider: Literal["lexical", "none"] = "lexical"
     chunk_max_chars: int = 550
+    # Põe "Capítulo > Seção" no texto indexado de cada trecho. Medido e desligado:
+    # piorou a busca nos dois conjuntos (ver README, "O que foi testado e não entrou").
+    chunk_section_context: bool = False
 
     # Recusa: abaixo desta similaridade de cosseno no melhor trecho vetorial, a
     # pergunta é tratada como fora do corpus. 0 desliga. O valor foi calibrado
