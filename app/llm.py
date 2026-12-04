@@ -189,8 +189,10 @@ def extractive_answer(question: str, contexts: Sequence[Hit]) -> str:
     candidates.sort(key=lambda item: item[0], reverse=True)
     chosen: list[tuple[int, str]] = []
     seen: set[str] = set()
+    best = candidates[0][0] if candidates else 0
     for score, index, sentence in candidates:
-        if score <= 0:
+        # Frase com menos da metade da pontuação da melhor só entra por falta de coisa melhor, e polui a resposta.
+        if score <= 0 or score < best / 2:
             continue
         key = sentence.lower()
         if key in seen:

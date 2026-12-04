@@ -36,6 +36,19 @@ def test_mock_answer_copies_the_best_sentence_and_cites_it():
     assert result.prompt_tokens is None
 
 
+def test_mock_answer_leaves_out_sentences_much_weaker_than_the_best():
+    contexts = [
+        CONTEXTS[1],
+        {
+            **CONTEXTS[0],
+            "content": "CLT. Art. 71.\nO limite mínimo de uma hora para repouso do consumidor poderá ser reduzido.",
+        },
+    ]
+    result = MockLLM().generate("Quem é consumidor, pessoa física ou jurídica, destinatário final?", contexts)
+    assert "destinatário final" in result.text
+    assert "repouso" not in result.text
+
+
 def test_mock_answer_without_context_and_without_overlap():
     assert "não traz" in MockLLM().generate("Qualquer pergunta", []).text
     fallback = MockLLM().generate("xyzzy", CONTEXTS)

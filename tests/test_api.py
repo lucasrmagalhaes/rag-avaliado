@@ -31,6 +31,15 @@ def test_perguntar_returns_answer_and_marks_the_cited_chunk(loaded, client_for):
     assert any(not item["usada"] for item in body["citacoes"])
 
 
+def test_request_log_has_the_metrics_but_not_the_question(loaded, client_for, caplog):
+    with caplog.at_level("INFO", logger="rag_avaliado"):
+        client_for(loaded).post("/perguntar", json=QUESTION)
+    [line] = [record.getMessage() for record in caplog.records if record.getMessage().startswith("pergunta ")]
+    assert "modo=rrf recusada=False" in line
+    assert "latencia_ms=" in line
+    assert "zetaunico" not in line
+
+
 def test_default_mode_comes_from_settings(loaded, client_for):
     body = client_for(loaded).post("/perguntar", json=QUESTION).json()
     assert body["modo"] == "rrf"
