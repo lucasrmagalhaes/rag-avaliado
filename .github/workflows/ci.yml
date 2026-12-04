@@ -30,7 +30,7 @@ jobs:
           cache: pip
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/fastembed
+          path: /tmp/fastembed_cache
           key: fastembed-minilm-l12-v2
       - name: Dependências
         run: pip install -r requirements.txt
