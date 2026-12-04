@@ -88,4 +88,47 @@ Em ordem de impacto. O que foi feito está marcado no fim deste arquivo.
 
 ## Resultado
 
-Preenchido ao final do trabalho, na seção abaixo.
+### O que foi feito
+
+| Achado | Situação | Como conferir |
+| --- | --- | --- |
+| 1.1 Porta do compose | Corrigido (`PORT: "8000"` no serviço `api`) | Revisão do arquivo. Sem Docker na máquina, não foi executado |
+| 1.2 Chave do Gemini na URL | Corrigido: cabeçalho `x-goog-api-key` e `LLMError` sem detalhes | `tests/test_llm.py::test_provider_errors_never_carry_the_key` |
+| 1.3 Exceção do banco no corpo da resposta | Corrigido: mensagem fixa, detalhe no log | `tests/test_api.py::test_database_failure_does_not_leak_connection_details` |
+| 1.4 `innerHTML` na página | Corrigido: `textContent` | `tests/test_api.py::test_health_modes_page_and_report` |
+| 1.5 Fidelidade contando o marcador | Corrigido | `tests/test_metrics.py::test_faithfulness_ignores_citation_markers` |
+| 1.6 Langfuse 207 e trace síncrono | Corrigido: confere `errors` e roda em background | `tests/test_api.py::test_langfuse_trace_shape_and_partial_failure`. Não testado contra um Langfuse real |
+| 1.7 Modelos padrão desligados | Sem padrão: provedor pago exige `*_MODEL` | `tests/test_llm.py::test_provider_with_key_requires_an_explicit_model` |
+| 1.8 Cache do fastembed no CI | Corrigido (`/tmp/fastembed_cache`) | Revisão. O workflow ainda não rodou no GitHub |
+| 1.9 Dockerfile como root | Corrigido: usuário `app`, modelo antes do código | Revisão. Não foi construído |
+| 1.10 BM25 refeito a cada pergunta | Corrigido: índice em cache, invalidado por contagem e `xmin` | `tests/test_retrieval_units.py::test_postgres_notices_an_ingestion_made_by_another_process` |
+| 1.11 Sem autenticação e limite | `API_KEY` opcional e limite de taxa por IP | `tests/test_api.py::test_api_key_is_required_when_configured`, `test_rate_limit_returns_429_with_retry_after` |
+| 2.1 Sem linha de BM25 e de RRF | Modos `lexical` e `rrf` na avaliação | Tabela do README |
+| 2.2 Sem conjunto parafraseado | 50 paráfrases | `data/eval/questions_paraphrased.json` |
+| 2.3 Piso só no híbrido | Pisos para `rrf`, `vector`, `lexical` e recusa | `data/eval/thresholds.json` |
+| 2.4 Sem recusa | Aresta condicional no grafo, medida com 20 perguntas fora do corpus | Seção "Recusa" do README |
+| 2.5 Citações não conferidas | `[n]` inválido é removido; cada citação tem `usada` | `tests/test_api.py::test_invented_citation_is_removed_from_the_answer` |
+| 2.6 Linha "preencher" | Removida | README |
+| 3.1 Testes pulados sem banco | Repositório em memória: 77 testes rodam sem Postgres | `pytest` |
+| 3.2 Lacunas de teste | 16 testes viraram 101. Cobertura de 95% com Postgres, 90% sem | `pytest --cov` |
+| 3.3 Sem lint e tipos | ruff e mypy strict, local e no CI | `ruff check .`, `mypy` |
+| 3.4 Configuração duplicada | `pytest.ini` removido; `requirements-dev.txt` separado | Arquivos |
+| 3.5 `Settings` aceita qualquer string | `Literal` com normalização | `tests/test_llm.py::test_provider_name_is_normalized_and_validated` |
+| 4.1 LICENSE e CONTRIBUTING | Adicionados | Arquivos |
+| 4.2 README | Reescrito | README |
+| 4.3 Deploy aberto | Flag trocada para `--no-allow-unauthenticated` | Workflow. Continua sem ter sido executado |
+
+### O que a avaliação nova mostrou
+
+- O número publicado antes (0,940 de hit@5 no modo `hybrid`) se reproduz, mas depende do vocabulário das perguntas. Nas paráfrases, o mesmo modo fica em 0,520.
+- O RRF puro empata com o `hybrid` no conjunto original e ganha no parafraseado (0,640). O padrão passou de `hybrid` para `rrf`.
+- O reranker lexical piora o resultado nos dois conjuntos.
+- O HNSW com `ef_search` padrão errou o vizinho mais próximo em uma pergunta de um corpus de 459 trechos. O valor subiu para 200.
+
+### Pendências
+
+- Dockerfile, compose e os dois workflows foram revisados, não executados (máquina sem Docker, e nada foi enviado ao GitHub).
+- Nenhuma chamada real a OpenAI, Gemini ou Langfuse. Os clientes só têm teste com transporte simulado.
+- O limiar de recusa e a troca do modo padrão foram decididos nos mesmos dados em que são reportados. Falta um conjunto de validação.
+- Sem pool de conexões.
+- O ambiente em que a auditoria rodou tinha uma `GEMINI_API_KEY` exportada. Ela não foi usada, não foi gravada em arquivo e os testes passaram a ignorar chaves do ambiente.
