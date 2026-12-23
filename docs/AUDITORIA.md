@@ -1,6 +1,6 @@
 # Auditoria do repositório
 
-Leitura feita como um tech lead avaliando uma candidatura para AI Engineer: README, estrutura, testes, CI, código e a honestidade dos números. Data: 4 de dezembro de 2026.
+Leitura feita nesta ordem: README, estrutura, testes, CI, código e a honestidade dos números. Data: 4 de dezembro de 2026.
 
 ## Como a auditoria foi feita
 
