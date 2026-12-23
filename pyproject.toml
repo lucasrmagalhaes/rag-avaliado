@@ -1,26 +1,51 @@
 [project]
 name = "rag-avaliado"
-version = "0.1.0"
+version = "0.2.0"
 description = "Perguntas e respostas com citação e avaliação sobre normas públicas brasileiras"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
-dependencies = [
-  "fastapi==0.165.0",
-  "uvicorn==0.54.0",
-  "pydantic==2.14.4",
-  "pydantic-settings==2.16.3",
-  "langgraph==1.2.24",
-  "langchain-core==1.8.4",
-  "psycopg[binary]==3.3.9",
-  "pgvector==0.5.1",
-  "fastembed==0.9.1",
-  "httpx==0.28.1",
-]
-
-[project.optional-dependencies]
-dev = ["pytest==9.2.0"]
+# As versões fixas ficam em requirements.txt (execução) e requirements-dev.txt (testes e lint).
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q --strict-markers"
+filterwarnings = ["error::DeprecationWarning:app"]
+
+[tool.coverage.run]
+source = ["app", "scripts"]
+branch = true
+omit = ["scripts/build_corpus.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+exclude_also = ["raise NotImplementedError", "if __name__ == .__main__.:", "\\.\\.\\."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "S", "BLE", "RUF", "PT", "PERF"]
+ignore = [
+  "RUF001", "RUF002", "RUF003",  # º, ª e travessões fazem parte do texto em português
+  "E501",                         # o formatador cuida do tamanho da linha; strings longas ficam
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"app/store.py" = ["S101"]
+"app/main.py" = ["BLE001"]  # as bordas da API registram a exceção e devolvem mensagem fixa
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "scripts"]
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["pgvector.*", "fastembed.*"]
+ignore_missing_imports = true

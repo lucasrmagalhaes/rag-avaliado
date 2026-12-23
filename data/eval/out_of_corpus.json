@@ -1,0 +1,22 @@
+[
+  {"id": "f01", "kind": "sem_relacao", "question": "Qual é a capital da Austrália?"},
+  {"id": "f02", "kind": "sem_relacao", "question": "Como faço um bolo de cenoura com cobertura de chocolate?"},
+  {"id": "f03", "kind": "sem_relacao", "question": "Quem ganhou a Copa do Mundo de 2002?"},
+  {"id": "f04", "kind": "sem_relacao", "question": "Qual é a distância média entre a Terra e a Lua?"},
+  {"id": "f05", "kind": "sem_relacao", "question": "Como declarar uma variável em Python?"},
+  {"id": "f06", "kind": "sem_relacao", "question": "Qual é a fórmula química da água?"},
+  {"id": "f07", "kind": "sem_relacao", "question": "Que horas o metrô de São Paulo fecha no sábado?"},
+  {"id": "f08", "kind": "sem_relacao", "question": "Quem escreveu Dom Casmurro?"},
+  {"id": "f09", "kind": "sem_relacao", "question": "Quantos jogadores tem um time de vôlei em quadra?"},
+  {"id": "f10", "kind": "sem_relacao", "question": "Qual é a melhor época para plantar tomate?"},
+  {"id": "f11", "kind": "juridica_fora", "question": "Qual é a pena para o crime de furto no Código Penal?"},
+  {"id": "f12", "kind": "juridica_fora", "question": "Qual é a alíquota do imposto de renda para quem ganha cinco mil reais por mês?"},
+  {"id": "f13", "kind": "juridica_fora", "question": "Com quantos anos uma pessoa pode tirar carteira de motorista?"},
+  {"id": "f14", "kind": "juridica_fora", "question": "Quais são os requisitos para a usucapião de imóvel urbano?"},
+  {"id": "f15", "kind": "juridica_fora", "question": "Como funciona a guarda compartilhada dos filhos depois do divórcio?"},
+  {"id": "f16", "kind": "juridica_fora", "question": "Qual é o prazo para registrar uma marca no INPI?"},
+  {"id": "f17", "kind": "juridica_fora", "question": "Quantos deputados federais cada estado elege?"},
+  {"id": "f18", "kind": "juridica_fora", "question": "Qual é o limite de velocidade em rodovias de pista simples?"},
+  {"id": "f19", "kind": "juridica_fora", "question": "Quais documentos são necessários para abrir uma sociedade limitada?"},
+  {"id": "f20", "kind": "juridica_fora", "question": "Qual é a idade mínima para a aposentadoria por idade no INSS?"}
+]

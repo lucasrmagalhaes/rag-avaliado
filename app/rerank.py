@@ -1,8 +1,9 @@
 from app.bm25 import BM25Index
-from app.textutil import mentioned_articles, tokens
+from app.textutil import article_number, mentioned_articles, tokens
+from app.types import Hit
 
 
-def rerank(query: str, hits: list[dict]) -> list[dict]:
+def rerank(query: str, hits: list[Hit]) -> list[Hit]:
     """Reordena o conjunto híbrido com sinais lexicais e o número do artigo.
 
     É o reranker padrão, sem modelo neural, para o experimento rodar sem
@@ -18,34 +19,22 @@ def rerank(query: str, hits: list[dict]) -> list[dict]:
     query_terms = set(tokens(query))
     wanted_articles = set(mentioned_articles(query))
     law_hints = _law_hints(query)
-    ranked = []
-    for hit, bm25_score in zip(hits, bm25_scores):
+    ranked: list[Hit] = []
+    for hit, bm25_score in zip(hits, bm25_scores, strict=True):
         content_terms = set(tokens(hit["content"]))
         coverage = (len(query_terms & content_terms) / len(query_terms)) if query_terms else 0.0
-        article_number = _article_number(hit.get("article", ""))
-        article_bonus = 1.0 if article_number in wanted_articles else 0.0
+        article_bonus = 1.0 if article_number(hit.get("article", "")) in wanted_articles else 0.0
         law_bonus = 1.0 if hit.get("law") in law_hints else 0.0
         phrase_bonus = 1.0 if _phrase_hit(query, hit["content"]) else 0.0
         score = (
-            0.40 * (bm25_score / peak)
-            + 0.25 * coverage
-            + 0.20 * article_bonus
-            + 0.10 * law_bonus
-            + 0.05 * phrase_bonus
+            0.40 * (bm25_score / peak) + 0.25 * coverage + 0.20 * article_bonus + 0.10 * law_bonus + 0.05 * phrase_bonus
         )
-        updated = dict(hit)
+        updated = hit.copy()
         updated["score"] = score
-        detail = dict(hit.get("detail") or {})
-        detail["rerank"] = round(score, 6)
-        updated["detail"] = detail
+        updated["detail"] = {**(hit.get("detail") or {}), "rerank": round(score, 6)}
         ranked.append(updated)
     ranked.sort(key=lambda item: item["score"], reverse=True)
     return ranked
-
-
-def _article_number(label: str) -> int | None:
-    numbers = mentioned_articles(label)
-    return numbers[0] if numbers else None
 
 
 def _law_hints(query: str) -> set[str]:
@@ -55,7 +44,7 @@ def _law_hints(query: str) -> set[str]:
         hints.add("LGPD")
     if "marco civil" in folded or "neutralidade" in folded:
         hints.add("Marco Civil da Internet")
-    if "cdc" in folded or "consumidor" in folded or "defesa do consumidor" in folded:
+    if "cdc" in folded or "consumidor" in folded:
         hints.add("CDC")
     if "clt" in folded or "empregado" in folded or "empregador" in folded:
         hints.add("CLT")
@@ -69,8 +58,4 @@ def _phrase_hit(query: str, content: str) -> bool:
     if len(words) < 3:
         return False
     content_folded = content.lower()
-    for start in range(len(words) - 2):
-        phrase = " ".join(words[start : start + 3])
-        if phrase in content_folded:
-            return True
-    return False
+    return any(" ".join(words[start : start + 3]) in content_folded for start in range(len(words) - 2))

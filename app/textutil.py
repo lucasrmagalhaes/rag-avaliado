@@ -73,3 +73,10 @@ def mentioned_articles(text: str) -> list[int]:
     folded = fold(text)
     numbers = re.findall(r"\bart(?:igo|\.)?\s*(\d+)", folded)
     return [int(number) for number in numbers]
+
+
+def article_number(label: str) -> int | None:
+    """Número do artigo em um rótulo como "Art. 5º". None se não houver."""
+
+    numbers = mentioned_articles(label)
+    return numbers[0] if numbers else None

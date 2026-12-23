@@ -1,5 +1,7 @@
 import hashlib
 import math
+from collections.abc import Iterable
+from typing import Any
 
 from app.config import Settings
 from app.textutil import tokens
@@ -55,29 +57,20 @@ class LocalEmbedding(EmbeddingModel):
 
     def embed_query(self, text: str) -> list[float]:
         query_embed = getattr(self.model, "query_embed", None)
-        if query_embed is not None:
-            produced = list(query_embed([text]))
-        else:
-            produced = list(self.model.embed([text]))
+        produced = list(query_embed([text])) if query_embed is not None else list(self.model.embed([text]))
         vector = _normalize(_as_list(produced[0]))
         _check_dim([vector], self.dim, self.name)
         return vector
 
 
 def get_embedder(settings: Settings) -> EmbeddingModel:
-    provider = settings.embedding_provider.lower()
-    if provider == "hash":
+    if settings.embedding_provider == "hash":
         return HashEmbedding(settings.embedding_dim)
-    if provider == "local":
-        return LocalEmbedding(settings)
-    raise ValueError(
-        "EMBEDDING_PROVIDER deve ser local ou hash. "
-        "O caminho local usa paraphrase-multilingual-MiniLM-L12-v2."
-    )
+    return LocalEmbedding(settings)
 
 
-def _as_list(vector) -> list[float]:
-    return [float(value) for value in list(vector)]
+def _as_list(vector: Iterable[Any]) -> list[float]:
+    return [float(value) for value in vector]
 
 
 def _normalize(vector: list[float]) -> list[float]:

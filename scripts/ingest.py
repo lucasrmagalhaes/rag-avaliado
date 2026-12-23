@@ -1,4 +1,4 @@
-"""Lê data/corpus, fatia os artigos e grava embeddings no Postgres."""
+"""Lê data/corpus, fatia os artigos e grava os embeddings no armazenamento configurado."""
 
 from __future__ import annotations
 
@@ -9,24 +9,23 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.chunking import load_chunks
-from app.config import get_settings
-from app.embeddings import get_embedder
-from app.store import PostgresStore
+from app.config import get_settings  # noqa: E402
+from app.embeddings import get_embedder  # noqa: E402
+from app.ingest import ingest_corpus  # noqa: E402
+from app.store import get_store  # noqa: E402
 
 
 def main() -> None:
     settings = get_settings()
-    documents, chunks = load_chunks(ROOT / "data" / "corpus", settings)
-    if not chunks:
-        raise SystemExit("Nenhum trecho encontrado em data/corpus.")
-    print(f"Documentos: {len(documents)}. Trechos: {len(chunks)}. Embeddings: {settings.embedding_provider}.")
+    if settings.store_provider == "memory":
+        raise SystemExit(
+            "STORE_PROVIDER=memory não guarda nada entre processos. "
+            "Nesse modo a API e a avaliação carregam o corpus sozinhas ao iniciar."
+        )
     embedder = get_embedder(settings)
-    vectors = embedder.embed_documents([chunk.search_text for chunk in chunks])
-    store = PostgresStore(settings)
-    store.migrate()
-    store.replace_all(documents, chunks, vectors)
-    print(f"Ingestão concluída. Trechos no banco: {store.count()}. Modelo: {embedder.name}.")
+    store = get_store(settings)
+    documents, chunks = ingest_corpus(store, embedder, settings)
+    print(f"Ingestão concluída. Documentos: {documents}. Trechos: {chunks}. Modelo: {embedder.name}.")
 
 
 if __name__ == "__main__":

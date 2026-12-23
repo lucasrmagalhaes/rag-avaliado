@@ -1,54 +1,269 @@
 # RAG Avaliado
 
-Responde perguntas sobre normas públicas brasileiras com a citação do trecho usado e mede se essa qualidade se mantém quando o código muda.
+[![CI](https://github.com/lucasrmagalhaes/rag-avaliado/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasrmagalhaes/rag-avaliado/actions/workflows/ci.yml)
 
-O corpus é a **publicação original** da Câmara dos Deputados, não o texto consolidado vigente. A CLT aqui é a de 1943: o adicional da hora suplementar nesse arquivo é de 20%. A Constituição de 1988, no mesmo corpus, fala em 50% para o serviço extraordinário. A resposta cita a edição. Não use o projeto como consulta jurídica.
+API de perguntas e respostas sobre cinco normas brasileiras. Cada resposta aponta o artigo de onde saiu, pergunta fora do assunto é recusada, e a qualidade da busca é medida a cada pull request, sem chave de API.
 
-## Problema
+O que este repositório mostra:
 
-Um RAG que só "responde" não basta quando o sistema precisa de avaliação, busca híbrida e rastreio. Este repositório junta três coisas:
+- **Busca híbrida em Postgres**: pgvector (HNSW) e BM25, fundidos por Reciprocal Rank Fusion.
+- **Avaliação reproduzível**: 100 perguntas com gabarito, cinco modos de busca comparados, intervalo de confiança e pisos de qualidade que quebram o CI.
+- **Números que contam contra o próprio projeto**: o conjunto parafraseado derruba o acerto de 0,94 para 0,64, e a tabela está aqui.
+- **Roda em dois comandos**, sem Docker, sem banco e sem chave.
 
-1. a resposta aponta o artigo de onde saiu;
-2. dá para comparar busca vetorial, busca híbrida e híbrida com reranker;
-3. um pull request que piora a recuperação léxica quebra a verificação, sem depender de uma chave paga. O gate não percebe uma regressão só do lado vetorial (ver [Limites desta avaliação](#limites-desta-avaliação)).
+> O corpus é a **publicação original** das normas na Câmara dos Deputados, não o texto consolidado vigente. A CLT aqui é a de 1943: o adicional de hora suplementar nela é de 20%. Não use o projeto como consulta jurídica.
+
+| Para ver | Onde |
+| --- | --- |
+| Rodar e perguntar | [Rodar em dois comandos](#rodar-em-dois-comandos) |
+| Como funciona | [Arquitetura](#arquitetura) e [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
+| Os números e o que eles permitem concluir | [Avaliação](#avaliação) e [docs/AVALIACAO.md](docs/AVALIACAO.md) |
+| O contrato HTTP, com erros e configuração | [docs/API.md](docs/API.md) |
+| Postgres, Docker, logs e Cloud Run | [docs/OPERACAO.md](docs/OPERACAO.md) |
+| O que não funciona bem | [Limitações](#limitações) |
+
+## Rodar em dois comandos
+
+Precisa de Python 3.11 ou mais novo. O primeiro uso baixa o modelo de embeddings (cerca de 240 MB).
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+STORE_PROVIDER=memory .venv/bin/python -m uvicorn app.main:app --port 8000
+```
+
+Com `STORE_PROVIDER=memory` o corpus é carregado em memória ao subir, e o LLM padrão é um mock extrativo. A subida leva de 10 a 30 segundos, porque gera os embeddings dos 451 trechos. Quando aparecer `Application startup complete`, em outro terminal:
+
+```bash
+curl -s http://127.0.0.1:8000/perguntar \
+  -H 'content-type: application/json' \
+  -d '{"pergunta":"Qual é o prazo de arrependimento do CDC quando a compra ocorre fora do estabelecimento comercial?"}'
+```
+
+Resposta desta versão (campos longos cortados com `...`):
+
+```json
+{
+  "modo": "rrf",
+  "resposta": "O consumidor pode desistir do contrato, no prazo de 7 dias a contar de sua assinatura ou do ato de recebimento do produto ou serviço, sempre que a contratação de fornecimento de produtos e serviços ocorrer fora do estabelecimento comercial, especialmente por telefone ou a domicílio. [1] Se o consumidor exercitar o direito de arrependimento previsto neste artigo, os valores eventualmente pagos, a qualquer título, durante o prazo de reflexão, serão devolvidos, de imediato, monetariamente atualizados. [1] ou II - por meio de declaração clara e completa, ... [3]",
+  "recusada": false,
+  "similaridade_maxima": 0.6073,
+  "citacoes": [
+    {"indice": 1, "usada": true,  "lei": "CDC",  "artigo": "Art. 49", "chunk_id": "cdc-art-49-p1",  "score": 0.032787, "fonte": "https://www2.camara.leg.br/...", "trecho": "CDC. Art. 49.\nO consumidor pode desistir do contrato, no prazo de 7 dias ..."},
+    {"indice": 2, "usada": false, "lei": "CDC",  "artigo": "Art. 18", "chunk_id": "cdc-art-18-p3",  "score": 0.028139, "...": "..."},
+    {"indice": 3, "usada": true,  "lei": "LGPD", "artigo": "Art. 19", "chunk_id": "lgpd-art-19-p1", "score": 0.02781,  "...": "..."},
+    {"indice": 4, "usada": false, "lei": "CDC",  "artigo": "Art. 43", "chunk_id": "cdc-art-43-p2",  "score": 0.027222, "...": "..."},
+    {"indice": 5, "usada": false, "lei": "CDC",  "artigo": "Art. 74", "chunk_id": "cdc-art-74-p1",  "score": 0.016129, "...": "..."}
+  ],
+  "provedor_llm": "mock",
+  "fallback_mock": false
+}
+```
+
+O artigo certo vem em primeiro, e as duas primeiras frases respondem à pergunta. A terceira frase, tirada de um trecho da LGPD, é ruído do mock: ele não entende a pergunta, só copia as frases do contexto com mais palavras em comum. Um caso em que a busca erra está em [Limitações](#limitações).
+
+Uma pergunta fora do corpus não chama o modelo:
+
+```bash
+curl -s http://127.0.0.1:8000/perguntar -H 'content-type: application/json' \
+  -d '{"pergunta":"Como faço um bolo de cenoura com cobertura de chocolate?"}'
+```
+
+```json
+{
+  "resposta": "Não encontrei no corpus um trecho que trate dessa pergunta. O corpus cobre a LGPD, o Marco Civil da Internet, o CDC e recortes da Constituição de 1988 e da CLT de 1943.",
+  "recusada": true,
+  "similaridade_maxima": 0.1071,
+  "citacoes": [],
+  "provedor_llm": "nenhum"
+}
+```
+
+A página em `http://127.0.0.1:8000/` faz a mesma pergunta por formulário. A especificação OpenAPI fica em `/docs`.
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-  usuario[Cliente] --> api[FastAPI]
-  api --> grafo[LangGraph]
-  grafo --> busca[Recuperacao]
-  busca --> pg[(Postgres pgvector e FTS)]
-  busca --> fusao["RRF: vetor + BM25"]
-  fusao --> rerank[Reranker lexical opcional]
-  rerank --> llm[LLM por variavel de ambiente]
-  llm --> usuario
-  grafo --> langfuse[Langfuse opcional]
-  eval[Avaliacao no CI] --> grafo
+  cliente[Cliente] -->|POST /perguntar| api[FastAPI<br/>chave opcional e limite de taxa]
+  api --> grafo
+
+  subgraph grafo[LangGraph]
+    direction LR
+    retrieve[retrieve] -->|similaridade abaixo do limiar| refuse[refuse]
+    retrieve -->|caso contrário| generate[generate]
+    generate --> check[check_citations]
+  end
+
+  retrieve --> vetor[(pgvector HNSW)]
+  retrieve --> bm25[BM25 em memória<br/>ou candidatos do tsvector]
+  vetor --> rrf[RRF]
+  bm25 --> rrf
+  generate --> llm[LLM: mock, OpenAI ou Gemini]
+  api -.->|em background| langfuse[Langfuse opcional]
+  ci[CI: evaluate.py] -->|pisos de qualidade| grafo
 ```
 
-O grafo tem dois nós em linha, `retrieve` e `generate`, sem aresta condicional nem recusa. O modo escolhe como o primeiro nó busca.
+Uma pergunta passa por até quatro nós. `retrieve` busca os 5 trechos e guarda o cosseno do melhor. Se ele fica abaixo do limiar, `refuse` responde sem chamar modelo nenhum. Caso contrário, `generate` monta o prompt com os trechos numerados, e `check_citations` remove da resposta qualquer `[n]` que aponte para trecho inexistente.
 
-| Modo | O que faz |
+| Modo de busca | O que faz |
 | --- | --- |
-| `vector` | Similaridade de cosseno no pgvector |
-| `hybrid` | Vetor e BM25 (Okapi), fundidos por Reciprocal Rank Fusion (k = 60). Depois entra um prior léxico de até 0,05. Como o RRF vale no máximo 2/61 (cerca de 0,033), o prior decide a ordem, e o resultado fica muito perto do BM25 sozinho |
-| `hybrid_rerank` | O conjunto híbrido passa por um reranker lexical (cobertura dos termos, número do artigo e nome da lei) |
+| `vector` | Cosseno no pgvector |
+| `lexical` | BM25 (Okapi) |
+| `rrf` (padrão) | Vetor e BM25 fundidos por Reciprocal Rank Fusion, k = 60. No empate, o trecho da lista vetorial vem antes |
+| `hybrid` | RRF mais um prior proporcional ao BM25 (até 0,05) |
+| `hybrid_rerank` | `hybrid` reordenado por um reranker lexical |
 
-O índice GIN em português (`tsvector`) entra quando o corpus passa de 5 mil trechos: ele escolhe os candidatos e o BM25 reordena. Neste corpus a varredura completa cabe em memória.
+[docs/ARQUITETURA.md](docs/ARQUITETURA.md) tem o diagrama de sequência de uma pergunta, o modelo de dados, o fluxo de ingestão e um exemplo real, com números, de como o desempate do RRF decide o resultado.
 
-Embeddings padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, ONNX via fastembed). Trocar o modelo exige a mesma dimensão em `EMBEDDING_DIM` e uma nova ingestão.
+Estrutura:
 
-LLM, por `LLM_PROVIDER`:
+```
+app/
+  main.py        API, tratamento de erro, chave e limite de taxa
+  graph.py       grafo: retrieve, refuse, generate, check_citations
+  retrieve.py    os cinco modos de busca
+  store.py       contrato Store, PostgresStore (pgvector) e MemoryStore
+  bm25.py rrf.py rerank.py    peças da busca, sem dependência externa
+  llm.py         mock extrativo, OpenAI e Gemini por HTTP
+  metrics.py     hit, MRR, intervalo de Wilson, fidelidade lexical, pisos
+  chunking.py    um artigo vira um ou mais trechos de até 550 caracteres
+scripts/
+  ingest.py      corpus -> embeddings -> Postgres
+  evaluate.py    avaliação completa e pisos de qualidade
+  sweep_prior.py sensibilidade da busca híbrida ao prior léxico
+data/
+  corpus/        as cinco normas em Markdown, com a URL oficial no frontmatter
+  eval/          perguntas, paráfrases, perguntas fora do corpus e pisos
+reports/         relatório da última avaliação versionada
+tests/           TESTCOUNT testes, sem rede e sem chave
+docs/            arquitetura, avaliação, API, operação e auditoria
+```
 
-- `mock`: copia as frases do contexto com mais sobreposição com a pergunta. Não chama API. É o caminho dos testes e desta medição.
-- `openai`: API de chat. Sem `OPENAI_API_KEY`, cai no mock e a resposta marca `fallback_mock`.
-- `gemini`: API Gemini. Sem `GEMINI_API_KEY`, o mesmo fallback.
+## Avaliação
 
-Segundo a documentação dos provedores em 20/11/2026, o modelo padrão `gemini-2.0-flash` aparece como desligado, e o `gpt-4o-mini` está depreciado. Troque `GEMINI_MODEL` ou `OPENAI_MODEL` antes de usar chave.
+Execução de 4 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json): Postgres 16.2 com pgvector 0.6.2, embeddings `paraphrase-multilingual-MiniLM-L12-v2`, LLM mock, 451 trechos, k = 5. Nenhuma chamada paga.
 
-Langfuse só envia trace se `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` existirem. Falha de rede não derruba a resposta. A integração usa a ingestão legada, que o Langfuse Cloud deixou de aceitar em 16/11/2026, segundo a documentação. Ela também trata a resposta 207 como sucesso, então a falha não aparece.
+```bash
+STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json
+```
+
+O comando acima repete a avaliação sem banco e dá as mesmas taxas de acerto e de recusa.
+
+São dois conjuntos de 50 perguntas com gabarito. O **original** usa o vocabulário da lei. O **parafraseado** reescreve as mesmas 50 em linguagem do dia a dia, sem número de artigo. As paráfrases foram escritas de uma vez, antes de qualquer medição.
+
+**Hit@5**: o artigo esperado aparece entre os 5 trechos. **IC 95%**: intervalo de Wilson. **MRR**: 1 dividido pela posição do primeiro trecho do artigo certo.
+
+| Modo | Original: Hit@5 | IC 95% | MRR | Parafraseado: Hit@5 | IC 95% | MRR |
+| --- | ---: | :---: | ---: | ---: | :---: | ---: |
+| `vector` | 0,700 | 0,56 a 0,81 | 0,505 | 0,600 | 0,46 a 0,72 | 0,448 |
+| `lexical` | 0,900 | 0,79 a 0,96 | 0,830 | 0,480 | 0,35 a 0,61 | 0,371 |
+| **`rrf`** (padrão) | **0,940** | 0,84 a 0,98 | 0,790 | **0,640** | 0,50 a 0,76 | **0,451** |
+| `hybrid` | **0,940** | 0,84 a 0,98 | **0,858** | 0,540 | 0,40 a 0,67 | 0,404 |
+| `hybrid_rerank` | 0,900 | 0,79 a 0,96 | 0,825 | 0,420 | 0,29 a 0,56 | 0,285 |
+
+O que a tabela diz:
+
+1. **O 0,940 depende do vocabulário.** Quando a pergunta deixa de repetir as palavras da lei, o modo padrão cai para 0,640. O número que descreve um usuário real está mais perto do segundo.
+2. **A ordem entre vetor e BM25 inverte.** O BM25 ganha no original (0,900 contra 0,700) e perde no parafraseado (0,480 contra 0,600). A fusão é o único modo que fica em primeiro nos dois.
+3. **O modo padrão mudou por causa desta medição.** O `hybrid` era o padrão. Ele tem MRR melhor no original e perde no parafraseado, 6 perguntas a 1. A diferença entre os dois é quem ganha o empate do RRF, e isso está medido em [Sensibilidade ao prior léxico](docs/AVALIACAO.md#sensibilidade-ao-prior-léxico).
+4. **Com 50 perguntas, os intervalos se sobrepõem.** A vantagem do `rrf` sobre o `hybrid` é uma indicação, não uma prova, e foi decidida nos mesmos dados em que é reportada.
+
+Recusa, com limiar de similaridade 0,36:
+
+| Grupo | Perguntas | Recusadas |
+| --- | ---: | ---: |
+| Fora do corpus, sem relação com direito | 10 | 10 |
+| Fora do corpus, jurídicas | 10 | 1 |
+| Dentro do corpus, original e parafraseado | 100 | 0 |
+
+O limiar barra o que não tem nada a ver e **não** barra pergunta jurídica vizinha: "Qual é a pena para o crime de furto no Código Penal?" passa com similaridade 0,668 e recebe uma resposta tirada dos crimes do CDC.
+
+A resposta em si não está avaliada: com o mock, ela é cópia do contexto, e a fidelidade vale 1,000 por construção.
+
+O CI roda a mesma avaliação e falha se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) cair: há piso para o `rrf` nos dois conjuntos, para o vetor e o BM25 isolados e para a recusa.
+
+[docs/AVALIACAO.md](docs/AVALIACAO.md) tem a saída completa do script, a cobertura do contexto, os erros pergunta a pergunta, os experimentos que pioraram o resultado e a lista do que esta avaliação não mede.
+
+## Rodar com Postgres
+
+Com Docker:
+
+```bash
+docker compose up --build -d
+curl -s http://127.0.0.1:8000/health
+```
+
+Sem Docker, com um Postgres que tenha a extensão `vector`:
+
+```bash
+cp .env.example .env             # ajuste DATABASE_URL
+.venv/bin/python scripts/ingest.py
+.venv/bin/python -m uvicorn app.main:app --port 8000
+```
+
+O `Dockerfile` e o compose não foram executados nesta revisão, porque a máquina não tinha Docker. Foram revisados à mão. O caminho sem Docker foi executado contra Postgres 16.2.
+
+As variáveis que mais importam (a lista completa está em [docs/API.md](docs/API.md#configuração)):
+
+| Variável | Padrão | Para quê |
+| --- | --- | --- |
+| `STORE_PROVIDER` | `postgres` | `memory` roda sem banco |
+| `LLM_PROVIDER` | `mock` | `openai` ou `gemini`. Sem a chave, cai no mock e a resposta marca `fallback_mock` |
+| `OPENAI_MODEL`, `GEMINI_MODEL` | vazio | Obrigatório com provedor pago. Não há modelo padrão |
+| `RETRIEVAL_MODE` | `rrf` | Modo quando a requisição não informa |
+| `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` desliga a recusa |
+| `API_KEY` | vazio | Se preenchida, `/perguntar` exige o cabeçalho `X-API-Key` |
+| `RATE_LIMIT_PER_MINUTE` | `30` | Por IP, em memória. `0` desliga |
+
+Rotas: `POST /perguntar`, `GET /health`, `GET /modos`, `GET /relatorio` e a página em `GET /`. Os exemplos de resposta, inclusive 401, 422, 429 e 503, estão em [docs/API.md](docs/API.md). Logs, Langfuse, Cloud Run e problemas comuns estão em [docs/OPERACAO.md](docs/OPERACAO.md).
+
+## Testes e CI
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/mypy
+.venv/bin/pytest --cov
+```
+
+Ou `make check`, que roda os três.
+
+| Verificação | Resultado nesta revisão |
+| --- | --- |
+| `ruff check` e `ruff format --check` | sem apontamentos |
+| `mypy` (strict, `app/` e `scripts/`) | sem erros |
+| `pytest` com Postgres | 113 passam, cobertura de 95% |
+| `pytest` sem Postgres | 86 passam, 27 pulados, cobertura de 91% |
+
+Os testes não usam rede nem chave: o embedding é um hash determinístico, o LLM é o mock, e os clientes OpenAI e Gemini são exercitados com `httpx.MockTransport`. Os testes que dependem do armazenamento rodam duas vezes, em memória e no Postgres. A versão Postgres é pulada quando `TEST_DATABASE_URL` não responde.
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) tem dois jobs: `qualidade` (ruff, mypy, testes com cobertura contra `pgvector/pgvector:pg16`) e `avaliacao` (ingestão com o modelo real e `evaluate.py` com os pisos). O workflow foi reescrito nesta revisão e ainda não rodou no GitHub. Os mesmos comandos passaram localmente.
+
+## Decisões e trade-offs
+
+| Decisão | Por quê | Custo |
+| --- | --- | --- |
+| Postgres com pgvector, sem banco vetorial dedicado | Um serviço só para vetor, texto e metadados, com transação | HNSW é aproximado: com `ef_search` padrão ele errou o vizinho mais próximo em uma pergunta. O projeto usa 200 |
+| BM25 em Python, não `ts_rank` | `ts_rank` não usa a raridade do termo no corpus (IDF). Em Python a fórmula é a mesma no Postgres e em memória | O corpus fica em memória até 5 mil trechos |
+| RRF com desempate a favor do vetor como padrão | Melhor Hit@5 nos dois conjuntos, sem reconciliar escalas | Quem pergunta com as palavras da lei perde posição: MRR de 0,790 contra 0,858 do `hybrid` |
+| Um artigo por trecho, com lei e artigo no cabeçalho | A unidade de citação de uma norma é o artigo | Artigos longos viram vários trechos, e acertar o artigo não garante acertar o inciso |
+| Recusa por limiar de similaridade | Não precisa de LLM e roda no CI | Não separa pergunta jurídica vizinha |
+| Mock extrativo como LLM padrão | CI e avaliação sem chave e sem custo | Só a recuperação e a recusa estão de fato avaliadas |
+| LLM por HTTP direto, sem SDK | Duas chamadas simples, fáceis de simular em teste | Sem streaming |
+| Dois armazenamentos atrás do mesmo contrato | Testes e avaliação rodam em qualquer máquina | Duas implementações para manter. Os testes rodam nas duas |
+
+Cada linha está desenvolvida, com a alternativa descartada, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#decisões-e-trade-offs).
+
+## Limitações
+
+- **Acerto por artigo, não por trecho.** Para "O que a LGPD considera dado pessoal?", o modo padrão devolve dois trechos do Art. 5º, o que conta como acerto, mas nenhum é o que tem a definição (`lgpd-art-5-p1`). Esse trecho é o primeiro no BM25 e o 42º no vetor, e o RRF com 20 candidatos por lista o deixa de fora. O modo `hybrid` acerta esse caso. A conta está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado).
+- **Conjunto pequeno e de um autor só.** 50 perguntas e 50 paráfrases, com intervalos de mais ou menos 0,13. As paráfrases foram escritas por quem conhece o corpus.
+- **Nenhuma medição com LLM de verdade.** Os clientes OpenAI e Gemini têm teste com transporte simulado, mas nunca foram chamados contra a API nesta revisão.
+- **Recusa otimista, e resposta errada com citação verdadeira.** O limiar foi calibrado nos mesmos dados em que é reportado, e 9 de 10 perguntas jurídicas fora do corpus passam. A pergunta sobre furto recebe uma pena tirada do Art. 66 do CDC.
+- **Corpus desatualizado.** É a publicação original. A LGPD não tem as alterações de 2019, e a CLT é a de 1943.
+- **Langfuse não verificado.** A integração usa a API de ingestão em lote. A versão anterior deste README registrava que o Langfuse Cloud deixou de aceitar essa API em 16/11/2026. Não conferi essa informação nem testei contra um servidor real.
+- **Limite de taxa por processo.** Com mais de uma réplica, cada uma conta sozinha. Atrás de um proxy, o IP visto é o do proxy.
+- **Docker, CI e deploy não executados.** O `Dockerfile`, o compose, o workflow de CI e o de Cloud Run foram revisados à mão. A lista do que rodou e do que não rodou está em [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado).
 
 ## Corpus
 
@@ -60,150 +275,18 @@ Langfuse só envia trace se `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` existi
 | `data/corpus/constituicao.md` | Constituição de 1988 | Arts. 5º, 6º e 7º da publicação original |
 | `data/corpus/clt.md` | Decreto-Lei nº 5.452/1943 | Arts. 2º, 3º, 58, 59, 71, 129, 130, 134, 442, 473, 477, 482 e 487 |
 
-Cada artigo vira um ou mais trechos de até 550 caracteres, com o nome da lei e o número do artigo no início. A URL oficial está no frontmatter. `scripts/build_corpus.py` recria o Markdown se você baixar de novo o HTML da Câmara.
-
-Há 50 perguntas em `data/eval/questions.json`, com resposta esperada e artigo esperado.
-
-## Como rodar
-
-Com Docker (Postgres 16 e pgvector):
-
-```bash
-docker compose up --build -d
-docker compose run --rm api python scripts/ingest.py
-```
-
-A API fica em `http://localhost:8000`. A página inicial faz uma pergunta. A especificação OpenAPI fica em `/docs`.
-
-Sem Docker, com Postgres e a extensão `vector` já criados:
-
-```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env
-.venv/bin/python scripts/ingest.py
-.venv/bin/python -m uvicorn app.main:app --port 8000
-```
-
-Pergunta:
-
-```bash
-curl -s http://127.0.0.1:8000/perguntar \
-  -H 'content-type: application/json' \
-  -d '{"pergunta":"O que a LGPD considera dado pessoal?","modo":"hybrid"}'
-```
-
-A resposta traz `citacoes` com lei, artigo, trecho e URL. `provedor_llm` diz qual modelo gerou o texto. `fallback_mock` fica verdadeiro quando o provedor pedido não tem chave.
-
-As citações são os cinco trechos recuperados, não só os que sustentam a resposta, e nada confere se os `[n]` do texto existem. Como o grafo não tem recusa, uma pergunta fora do corpus também volta com resposta e cinco citações.
-
-Avaliação e testes:
-
-```bash
-.venv/bin/python scripts/evaluate.py
-.venv/bin/pytest
-```
-
-`evaluate.py` compara os três modos, grava `reports/eval_latest.json` e termina com erro se o modo `hybrid` ficar abaixo do piso em `data/eval/thresholds.json`.
-
-Para um LLM pago:
-
-```bash
-LLM_PROVIDER=gemini GEMINI_API_KEY=... .venv/bin/python scripts/evaluate.py
-```
-
-O juiz desta versão é lexical. Ele não é uma nota de RAGAS nem de DeepEval. Com chave, o texto gerado muda. Rode de novo e preencha a linha vazia da tabela com o resultado dessa execução.
-
-## Métricas desta execução
-
-Execução em 20 de novembro de 2026, gravada em `reports/eval_latest.json`.
-
-- Embeddings locais: `paraphrase-multilingual-MiniLM-L12-v2`
-- LLM: `mock` (extrativo). Nenhuma chamada paga.
-- 50 perguntas, 459 trechos, k = 5
-- Juiz: sobreposição de termos
-
-Definições:
-
-- **Hit@5 e recall@5**: o artigo esperado aparece entre os 5 trechos recuperados. Cada pergunta tem um artigo esperado, então os dois coincidem neste conjunto.
-- **MRR**: 1 dividido pela posição do primeiro trecho do artigo certo.
-- **Fidelidade**: média, por frase da resposta, da fração dos termos da frase que também estão no contexto recuperado. O marcador de citação no fim da resposta ("[3]") conta como uma frase sem termos. Por isso uma resposta copiada do contexto, com n frases, tira n/(n+1). Os 0,750 da tabela são esse efeito com três frases, não uma medida de fidelidade.
-- **Relevância**: F1 de termos entre a resposta e a resposta esperada do gabarito.
-
-| Modo | Hit@5 | Recall@5 | MRR | Fidelidade | Relevância | p50 | p95 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Só vetor | 0,720 | 0,720 | 0,515 | 0,718 | 0,232 | 21,1 ms | 25,0 ms |
-| Híbrida | 0,940 | 0,940 | 0,854 | 0,750 | 0,308 | 56,9 ms | 62,3 ms |
-| Híbrida + reranker | 0,880 | 0,880 | 0,807 | 0,750 | 0,284 | 52,7 ms | 81,0 ms |
-| Híbrida com LLM pago | preencher | preencher | preencher | preencher | preencher | preencher | preencher |
-
-A linha do LLM pago está vazia de propósito: esta execução não usou chave de Gemini, OpenAI nem Langfuse.
-
-O que a medição mostra: a fusão híbrida recuperou o artigo certo em 47 de 50 perguntas. A busca só vetorial ficou em 36 de 50. O BM25 sozinho, rodando o mesmo código, acerta 45 de 50 (MRR 0,820), e a fusão acrescenta duas perguntas, q27 e q45. Com o lado vetorial trocado por vetores aleatórios, o híbrido continua em 45 de 50. O reranker lexical não melhorou o hit@5 (44 de 50). O padrão da API continua `hybrid`. A relevância lexical fica em torno de 0,31 porque o mock cita o texto da lei e o gabarito é uma frase curta.
-
-Três perguntas ainda falham no híbrido: a definição de consentimento (art. 5º da LGPD, ofuscada pelos arts. 7º, 8º e 9º), o consentimento para dado sensível (art. 11) e a definição de fornecedor no CDC (art. 3º). São termos que se repetem em muitos artigos.
-
-### Custo e latência
-
-Nenhum valor foi cobrado. `cost.billed` no relatório é `null`.
-
-Na comparação inteira (50 perguntas x 3 modos) o sistema montou 459.045 caracteres de prompt e 92.770 caracteres de resposta. Isso é contagem de texto, não token faturado.
-
-A latência é do pipeline local já com o modelo ONNX carregado: embedding da pergunta, busca e extrator. p50 do modo híbrido: 56,9 ms. p95: 62,3 ms. O aquecimento de uma consulta, depois do modelo construído, levou 6,1 ms. Não há medição de cold start no Cloud Run.
-
-O piso do CI, no modo híbrido, é hit@5 e recall@5 de 0,86 e fidelidade de 0,68. Está abaixo desta execução para pegar regressão sem quebrar por oscilação de uma pergunta.
-
-### Limites desta avaliação
-
-- **O gate só olha o modo `hybrid`.** Com embeddings aleatórios no lado vetorial, o híbrido ainda passa do piso, então o gate pega regressão léxica, não vetorial. O `tests/test_report_gate.py` só relê o JSON versionado e não roda o pipeline.
-- **As perguntas favorecem a busca léxica.** As 50 perguntas foram escritas no vocabulário da lei: todas citam a lei pelo nome, e 14 citam o número do artigo. Não há conjunto separado para escolher o prior, os pesos e o piso.
-- **As métricas são lexicais**, mesmo quando lembram os nomes do RAGAS.
-
-## Deploy
-
-O `Dockerfile` usa Python 3.12, instala `libgomp1` para o ONNX e baixa o modelo de embedding na build, para o Cloud Run não depender da Hugging Face na subida. A porta é `PORT` (8080 no Cloud Run).
-
-Postgres não vai dentro do Cloud Run. Sirva um Postgres com pgvector: Supabase, Cloud SQL com a extensão, ou outro. A connection string entra em `DATABASE_URL`. O cliente usa `prepare_threshold=None`, que convive com o pooler do Supabase em modo transação. Inclua `sslmode=require` quando o provedor exigir. No Supabase, habilite a extensão `vector` antes da primeira subida. A migração roda com `AUTO_MIGRATE=true`.
-
-Ingestão é um passo separado, contra o mesmo `DATABASE_URL`:
-
-```bash
-DATABASE_URL='postgresql://...' LLM_PROVIDER=mock python scripts/ingest.py
-```
-
-Cloud Run, na região de São Paulo, depois que o segredo `rag-database-url` existir no Secret Manager:
-
-```bash
-gcloud run deploy rag-avaliado \
-  --source . \
-  --region southamerica-east1 \
-  --port 8080 \
-  --memory 1Gi \
-  --allow-unauthenticated \
-  --set-env-vars LLM_PROVIDER=mock,EMBEDDING_PROVIDER=local,AUTO_MIGRATE=true \
-  --set-secrets DATABASE_URL=rag-database-url:latest
-```
-
-O workflow `.github/workflows/deploy-cloud-run.yml` faz o mesmo deploy manual (`workflow_dispatch`). Ele exige os segredos `GCP_SA_KEY` e `GCP_PROJECT`, e o segredo `rag-database-url` no Google Secret Manager. O workflow ainda não foi executado.
-
-Para Gemini ou OpenAI em produção, troque `LLM_PROVIDER` e guarde a chave no Secret Manager. Não coloque a chave no repositório.
-
-A API não tem autenticação nem limite de taxa. O comando acima e o workflow usam `--allow-unauthenticated`, que deixa a URL pública. Troque por `--no-allow-unauthenticated` ou ponha uma proteção na frente antes de publicar.
-
-## Testes e CI
-
-`pytest` cobre chunking, BM25, RRF, o prior léxico, o reranker, as métricas, o fallback sem chave, o formato do trace do Langfuse e a API contra Postgres com pgvector (embeddings de hash, para não baixar modelo). O teste de integração sobe só se `TEST_DATABASE_URL` responder. O padrão local é `postgresql://rag:rag@127.0.0.1:5432/rag_test`.
-
-O workflow `.github/workflows/ci.yml` sobe `pgvector/pgvector:pg16`, roda os testes, faz a ingestão com o modelo local e roda `scripts/evaluate.py`. Se o híbrido cair do piso, o check fica vermelho.
+A URL oficial de cada norma está no frontmatter do arquivo. `scripts/build_corpus.py --html-dir <pasta>` recria o Markdown a partir do HTML baixado da Câmara.
 
 ## Próximos passos
 
-- Publicar a linha do BM25 sozinho e montar um conjunto de perguntas escrito sem o vocabulário da lei.
-- Tirar o marcador de citação da conta de fidelidade, ou trocar a métrica por um juiz.
-- Recusar pergunta fora do corpus e citar só os trechos usados na resposta.
-- Preencher a linha do LLM pago com Gemini ou OpenAI e, se quiser, um juiz no estilo RAGAS.
-- Ligar o Langfuse com as chaves do projeto.
-- Publicar no Cloud Run com Supabase ou Cloud SQL.
-- Trocar a publicação original pelo texto consolidado, sobretudo a CLT, e versionar o corpus.
-- Colocar um reranker neural multilíngue no lugar do lexical, que nesta medição não ganhou do híbrido.
-- Autenticação e limite de taxa antes de qualquer URL pública.
+1. Medir com um LLM de verdade e um juiz (fidelidade por afirmação, no estilo RAGAS), e publicar a linha.
+2. Avaliar acerto por trecho, com o inciso esperado no gabarito.
+3. Reranker neural multilíngue e embeddings maiores, medidos nos dois conjuntos em uma máquina com mais memória.
+4. Recusa em dois estágios: limiar barato e, acima dele, o LLM decide se o contexto responde.
+5. Conjunto de validação separado, escrito por outra pessoa, para escolher limiar e modo sem olhar o teste.
+6. Texto consolidado no lugar da publicação original, com versão do corpus.
+7. Trace e métricas por OpenTelemetry no lugar da ingestão em lote do Langfuse, com log estruturado.
+
+## Licença
+
+Código sob [MIT](LICENSE). Os textos em `data/corpus` são normas públicas. Como contribuir: [CONTRIBUTING.md](CONTRIBUTING.md). A revisão que levou a esta versão está em [docs/AUDITORIA.md](docs/AUDITORIA.md).
