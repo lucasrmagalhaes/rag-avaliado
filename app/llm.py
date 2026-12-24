@@ -193,6 +193,10 @@ class AnthropicLLM(_HTTPModel):
             stop_reason = payload.get("stop_reason")
             reason = stop_reason if isinstance(stop_reason, str) else "desconhecido"
             raise LLMError(f"anthropic: resposta sem bloco de texto (stop_reason: {reason})")
+        stop_reason = payload.get("stop_reason")
+        if stop_reason in ("max_tokens", "refusal"):
+            # Texto cortado pelo limite de saída ou interrompido por recusa não é resposta válida.
+            raise LLMError(f"anthropic: resposta incompleta (stop_reason: {stop_reason})")
         usage = payload.get("usage") or {}
         return self._result(prompt, text, usage.get("input_tokens"), usage.get("output_tokens"))
 

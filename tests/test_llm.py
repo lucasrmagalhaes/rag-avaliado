@@ -267,6 +267,29 @@ def test_anthropic_response_without_text_is_an_error(payload, expected):
     assert expected in str(raised.value)
 
 
+@pytest.mark.parametrize(
+    ("stop_reason", "partial"),
+    [
+        ("max_tokens", "O prazo é de sete dias, conforme o art"),
+        ("refusal", "Começo da resposta"),
+    ],
+)
+def test_anthropic_incomplete_response_with_text_is_an_error(stop_reason, partial):
+    payload = {
+        "content": [
+            {"type": "thinking", "thinking": "...", "signature": "sig"},
+            {"type": "text", "text": partial},
+        ],
+        "stop_reason": stop_reason,
+        "usage": {"input_tokens": 10, "output_tokens": 30},
+    }
+    model = AnthropicLLM(anthropic_settings(), client_with(lambda _request: httpx.Response(200, json=payload)))
+    with pytest.raises(LLMError, match="resposta incompleta") as raised:
+        model.generate("Pergunta?", CONTEXTS)
+    assert stop_reason in str(raised.value)
+    assert partial not in str(raised.value)
+
+
 @pytest.mark.parametrize("status", [400, 401, 429, 529])
 def test_anthropic_http_error_never_carries_the_key(status):
     def handler(_request: httpx.Request) -> httpx.Response:
