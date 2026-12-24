@@ -278,7 +278,7 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) não usa segre
 | `avaliacao-memoria` | `evaluate.py` sem banco e `compare_reports.py` | um piso cai, ou o resultado não reproduz `reports/eval_mock.json` |
 | `docker` | build da imagem, `docker compose up --wait` e `scripts/demo.py` contra a API | a imagem não sobe, ou a demo não cita o artigo esperado ou não recusa |
 
-Os quatro passaram [na execução de 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). No job em memória, os 15 valores de Hit@5, MRR e cobertura (três conjuntos, cinco modos) saíram iguais aos do relatório versionado, nas três casas decimais. Os resumos em Markdown da avaliação aparecem no sumário de cada job.
+Os quatro passaram [na execução de 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). No job em memória, Hit@5, MRR e cobertura das 15 combinações (três conjuntos, cinco modos) saíram iguais aos do relatório versionado, nas três casas decimais. Os resumos em Markdown da avaliação aparecem no sumário de cada job.
 
 ## Decisões e trade-offs
 

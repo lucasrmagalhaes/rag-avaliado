@@ -97,7 +97,7 @@ jobs:
         run: python scripts/ingest.py
       - name: Avaliação (falha se um piso cair)
         run: python scripts/evaluate.py --report reports/tmp/eval_ci.json
-      - name: Hits e recusa iguais aos do relatório versionado
+      - name: Confere com o relatório versionado (até 1 acerto de diferença por modo; recusa igual)
         run: python scripts/compare_reports.py reports/eval_latest.json reports/tmp/eval_ci.json
       - name: Resumo no job
         if: always()

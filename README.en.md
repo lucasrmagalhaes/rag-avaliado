@@ -280,7 +280,7 @@ The workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) uses no secr
 | `avaliacao-memoria` | `evaluate.py` with no database and `compare_reports.py` | a floor is missed, or the result does not reproduce `reports/eval_mock.json` |
 | `docker` | image build, `docker compose up --wait` and `scripts/demo.py` against the API | the image does not start, or the demo does not cite the expected article or does not refuse |
 
-All four passed [in the run of December 24, 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). In the in-memory job, the 15 Hit@5, MRR and coverage values (three sets, five modes) matched the versioned report to three decimal places. The Markdown evaluation summaries show up in each job's summary.
+All four passed [in the run of December 24, 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). In the in-memory job, Hit@5, MRR and coverage for all 15 combinations (three sets, five modes) matched the versioned report to three decimal places. The Markdown evaluation summaries show up in each job's summary.
 
 ## Decisions and trade-offs
 

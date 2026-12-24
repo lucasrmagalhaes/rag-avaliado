@@ -174,8 +174,9 @@ def test_committed_report_meets_the_committed_thresholds(name):
     assert report["cost"]["paid_llm_calls"] == 0
     assert report["k"] == thresholds["k"]
     assert set(report["datasets"]) == {"original", "parafraseado", "novas"}
-    for dataset in report["datasets"].values():
-        assert dataset["n_questions"] >= 30
+    minimum = {"original": 50, "parafraseado": 50, "novas": 30}
+    for name, dataset in report["datasets"].items():
+        assert dataset["n_questions"] >= minimum[name], name
         assert set(dataset["modes"]) == {"vector", "lexical", "rrf", "hybrid", "hybrid_rerank"}
     assert quality_failures(report, thresholds) == []
 
