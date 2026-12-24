@@ -153,7 +153,7 @@ data/
   corpus/        as cinco normas em Markdown, com a URL oficial no frontmatter
   eval/          perguntas, paráfrases, perguntas fora do corpus e pisos
 reports/         relatórios versionados: Postgres (eval_latest) e memória (eval_mock), em JSON e Markdown
-tests/           TESTCOUNT testes, sem rede e sem chave
+tests/           157 testes, sem rede e sem chave
 docs/            arquitetura, avaliação, API, operação e auditoria
 ```
 
@@ -231,7 +231,7 @@ cp .env.example .env             # ajuste DATABASE_URL
 .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 
-O `Dockerfile` e o compose não foram executados nesta revisão, porque a máquina não tinha Docker. Foram revisados à mão. O caminho sem Docker foi executado contra Postgres 16.2.
+`make demo-docker` sobe o compose e roda a demo contra ele. O `Dockerfile` e o compose rodam no CI: o job `docker` constrói a imagem, sobe Postgres e API com `docker compose up --wait` e usa `scripts/demo.py` como smoke test, que exige a citação do CDC Art. 49 e a recusa da pergunta fora do corpus. Ele passou [na execução de 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). A máquina desta revisão não tinha acesso ao Docker, então esse caminho foi verificado só no CI. O caminho sem Docker foi executado localmente contra Postgres 16.2.
 
 As variáveis que mais importam (a lista completa está em [docs/API.md](docs/API.md#configuração)):
 
@@ -262,12 +262,23 @@ Ou `make check`, que roda os três.
 | --- | --- |
 | `ruff check` e `ruff format --check` | sem apontamentos |
 | `mypy` (strict, `app/` e `scripts/`) | sem erros |
-| `pytest` com Postgres | 113 passam, cobertura de 95% |
-| `pytest` sem Postgres | 86 passam, 27 pulados, cobertura de 91% |
+| `pytest` com Postgres | 157 passam, cobertura de 95% |
+| `pytest` sem Postgres | 130 passam, 27 pulados, cobertura de 91% |
+| `scripts/evaluate.py` em memória e no Postgres | todos os pisos atingidos; as duas execuções concordam em todos os acertos |
+| `scripts/demo.py` | passa em memória (local) e contra o compose (CI) |
 
 Os testes não usam rede nem chave: o embedding é um hash determinístico, o LLM é o mock, e os clientes OpenAI e Gemini são exercitados com `httpx.MockTransport`. Os testes que dependem do armazenamento rodam duas vezes, em memória e no Postgres. A versão Postgres é pulada quando `TEST_DATABASE_URL` não responde.
 
-O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) tem dois jobs: `qualidade` (ruff, mypy, testes com cobertura contra `pgvector/pgvector:pg16`) e `avaliacao` (ingestão com o modelo real e `evaluate.py` com os pisos). O workflow foi reescrito nesta revisão e ainda não rodou no GitHub. Os mesmos comandos passaram localmente.
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) não usa segredo nenhum e tem quatro jobs:
+
+| Job | O que faz | Falha quando |
+| --- | --- | --- |
+| `qualidade` | ruff, mypy e testes com cobertura contra `pgvector/pgvector:pg16` | lint, tipo, teste ou cobertura abaixo de 85% |
+| `avaliacao` | ingestão com o modelo real no Postgres e `evaluate.py` | um piso cai, ou o resultado se afasta de `reports/eval_latest.json` |
+| `avaliacao-memoria` | `evaluate.py` sem banco e `compare_reports.py` | um piso cai, ou o resultado não reproduz `reports/eval_mock.json` |
+| `docker` | build da imagem, `docker compose up --wait` e `scripts/demo.py` contra a API | a imagem não sobe, ou a demo não cita o artigo esperado ou não recusa |
+
+Os quatro passaram [na execução de 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). No job em memória, os 15 valores de Hit@5, MRR e cobertura (três conjuntos, cinco modos) saíram iguais aos do relatório versionado, nas três casas decimais. Os resumos em Markdown da avaliação aparecem no sumário de cada job.
 
 ## Decisões e trade-offs
 
@@ -293,7 +304,7 @@ Cada linha está desenvolvida, com a alternativa descartada, em [docs/ARQUITETUR
 - **Corpus desatualizado.** É a publicação original. A LGPD não tem as alterações de 2019, e a CLT é a de 1943.
 - **Langfuse não verificado.** A integração usa a API de ingestão em lote. A versão anterior deste README registrava que o Langfuse Cloud deixou de aceitar essa API em 16/11/2026. Não conferi essa informação nem testei contra um servidor real.
 - **Limite de taxa por processo.** Com mais de uma réplica, cada uma conta sozinha. Atrás de um proxy, o IP visto é o do proxy.
-- **Docker, CI e deploy não executados.** O `Dockerfile`, o compose, o workflow de CI e o de Cloud Run foram revisados à mão. A lista do que rodou e do que não rodou está em [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado).
+- **Deploy não executado, e Docker só no CI.** O workflow de Cloud Run foi revisado à mão e nunca rodou. O Docker foi executado só no CI, e os alvos do `Makefile` foram rodados comando a comando, porque a máquina desta revisão não tinha `make`. A lista do que rodou e do que não rodou está em [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado).
 
 ## Corpus
 

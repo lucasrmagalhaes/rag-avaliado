@@ -17,9 +17,10 @@ Como subir, ingerir, observar e diagnosticar. Cada seção diz o que foi executa
 | API em memória (`STORE_PROVIDER=memory`) | Executada, em venv limpo, pelos comandos do README |
 | API, ingestão, avaliação e testes contra Postgres 16.2 com pgvector 0.6.2 | Executados. O Postgres foi o do pacote `pgserver`, sem Docker |
 | `ruff`, `mypy`, `pytest` | Executados |
-| `Dockerfile` e `docker-compose.yml` | **Não executados.** A máquina não tinha Docker. Revisados à mão |
+| `Dockerfile` e `docker-compose.yml` | Executados no CI (job `docker`): build, `docker compose up --wait` e `scripts/demo.py` como smoke test, [execução de 24/12/2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). **Não executados localmente**: a máquina não tinha acesso ao Docker |
+| Demo em um comando (`scripts/demo.py`) | Executada localmente em memória e, no CI, contra o compose com Postgres |
 | `Makefile` | **Não executado.** A máquina não tinha `make`. Os comandos de cada alvo foram rodados um a um |
-| Workflow de CI | **Não rodou no GitHub.** Os mesmos comandos passaram localmente |
+| Workflow de CI | Rodou no GitHub no pull request #13: os quatro jobs passaram ([execução](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761)) |
 | Deploy no Cloud Run | **Não executado** |
 | Chamadas reais a OpenAI, Gemini e Langfuse | **Nenhuma.** Os clientes têm teste com transporte simulado |
 

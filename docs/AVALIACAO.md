@@ -357,7 +357,7 @@ flowchart LR
   c -->|sim| verde
 ```
 
-O workflow foi reescrito nesta revisão e ainda não rodou no GitHub. Os mesmos comandos passaram localmente.
+Os quatro jobs rodaram no GitHub [em 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761) e passaram. No job em memória, os 15 valores de Hit@5, MRR e cobertura saíram iguais aos de `reports/eval_mock.json`, nas três casas decimais.
 
 ## O que esta avaliação não mede
 

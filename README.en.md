@@ -155,7 +155,7 @@ data/
   corpus/        the five laws in Markdown, with the official URL in the frontmatter
   eval/          questions, paraphrases, out-of-corpus questions and floors
 reports/         versioned reports: Postgres (eval_latest) and memory (eval_mock), in JSON and Markdown
-tests/           TESTCOUNT tests, no network and no key
+tests/           157 tests, no network and no key
 docs/            architecture, evaluation, API, operations and audit (Portuguese)
 ```
 
@@ -233,7 +233,7 @@ cp .env.example .env             # adjust DATABASE_URL
 .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 
-DOCKERSTATUS
+`make demo-docker` starts the compose stack and runs the demo against it. The `Dockerfile` and the compose file run in CI: the `docker` job builds the image, starts Postgres and the API with `docker compose up --wait` and uses `scripts/demo.py` as a smoke test, which requires the citation of CDC Art. 49 and the refusal of the out-of-corpus question. It passed [in the run of December 24, 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). The machine used for this revision had no access to Docker, so this path was verified only in CI. The path without Docker was run locally against Postgres 16.2.
 
 The variables that matter most (the full list is in [docs/API.md](docs/API.md#configuração), Portuguese):
 
@@ -260,11 +260,27 @@ Routes: `POST /perguntar`, `GET /health`, `GET /modos`, `GET /relatorio` and the
 
 Or `make check`, which runs all three.
 
-TESTTABLE
+| Check | Result in this revision |
+| --- | --- |
+| `ruff check` and `ruff format --check` | no findings |
+| `mypy` (strict, `app/` and `scripts/`) | no errors |
+| `pytest` with Postgres | 157 pass, 95% coverage |
+| `pytest` without Postgres | 130 pass, 27 skipped, 91% coverage |
+| `scripts/evaluate.py` in memory and on Postgres | all floors met; the two runs agree on every hit |
+| `scripts/demo.py` | passes in memory (locally) and against compose (CI) |
 
 The tests use no network and no key: the embedding is a deterministic hash, the LLM is the mock, and the OpenAI and Gemini clients are exercised with `httpx.MockTransport`. Tests that depend on storage run twice, in memory and on Postgres. The Postgres version is skipped when `TEST_DATABASE_URL` does not respond.
 
-CISTATUS
+The workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) uses no secrets and has four jobs:
+
+| Job | What it does | Fails when |
+| --- | --- | --- |
+| `qualidade` | ruff, mypy and tests with coverage against `pgvector/pgvector:pg16` | lint, type, test, or coverage below 85% |
+| `avaliacao` | ingestion with the real model into Postgres and `evaluate.py` | a floor is missed, or the result drifts from `reports/eval_latest.json` |
+| `avaliacao-memoria` | `evaluate.py` with no database and `compare_reports.py` | a floor is missed, or the result does not reproduce `reports/eval_mock.json` |
+| `docker` | image build, `docker compose up --wait` and `scripts/demo.py` against the API | the image does not start, or the demo does not cite the expected article or does not refuse |
+
+All four passed [in the run of December 24, 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). In the in-memory job, the 15 Hit@5, MRR and coverage values (three sets, five modes) matched the versioned report to three decimal places. The Markdown evaluation summaries show up in each job's summary.
 
 ## Decisions and trade-offs
 
@@ -290,7 +306,7 @@ Each row is developed, with the discarded alternative, in [docs/ARQUITETURA.md](
 - **Outdated corpus.** It is the original publication. The LGPD lacks the 2019 amendments, and the CLT is the 1943 one.
 - **Langfuse not verified.** The integration uses the batch ingestion API. The previous version of this README recorded that Langfuse Cloud stopped accepting that API on 11/16/2026. I did not check this nor test against a real server.
 - **Per-process rate limit.** With more than one replica, each one counts on its own. Behind a proxy, the IP seen is the proxy's.
-- LIMITDOCKER
+- **Deploy not run, and Docker only in CI.** The Cloud Run workflow was reviewed by hand and never ran. Docker was run only in CI, and the `Makefile` targets were run command by command, because the machine used for this revision had no `make`. The list of what ran and what did not is in [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado) (Portuguese).
 
 ## Corpus
 
