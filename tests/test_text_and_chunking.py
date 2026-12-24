@@ -71,18 +71,37 @@ def test_corpus_has_unique_ids_and_respects_the_size_limit():
     assert max(len(item.content) for item in chunks) < 2 * settings.chunk_max_chars
 
 
-@pytest.mark.parametrize("name", ["questions.json", "questions_paraphrased.json"])
-def test_every_expected_article_exists_in_the_corpus(name):
+@pytest.mark.parametrize(
+    ("name", "minimum"), [("questions.json", 50), ("questions_paraphrased.json", 50), ("questions_novas.json", 30)]
+)
+def test_every_expected_article_exists_in_the_corpus(name, minimum):
     _, chunks = load_chunks(ROOT / "data" / "corpus", make_settings())
     keys = {item.article_key for item in chunks}
     questions = json.loads((ROOT / "data" / "eval" / name).read_text(encoding="utf-8"))
-    assert len(questions) >= 50
+    assert len(questions) >= minimum
     assert len({item["id"] for item in questions}) == len(questions)
     for item in questions:
         assert item["question"].strip()
         assert item["expected_answer"].strip()
         assert item["expected_articles"]
         assert set(item["expected_articles"]) <= keys, item["id"]
+
+
+def test_new_questions_cover_articles_outside_the_other_sets():
+    """O conjunto `novas` mede generalização: nenhum artigo dele aparece no gabarito dos outros dois."""
+
+    def articles(name: str) -> set[str]:
+        items = json.loads((ROOT / "data" / "eval" / name).read_text(encoding="utf-8"))
+        return {article for item in items for article in item["expected_articles"]}
+
+    new = json.loads((ROOT / "data" / "eval" / "questions_novas.json").read_text(encoding="utf-8"))
+    assert articles("questions_novas.json").isdisjoint(
+        articles("questions.json") | articles("questions_paraphrased.json")
+    )
+    assert {item["style"] for item in new} == {"lei", "coloquial"}
+    assert [item["id"] for item in new if mentioned_articles(item["question"])] == []
+    known_laws = {item["law"] for item in json.loads((ROOT / "data" / "eval" / "questions.json").read_text("utf-8"))}
+    assert {item["law"] for item in new} <= known_laws
 
 
 def test_paraphrases_do_not_cite_article_numbers():

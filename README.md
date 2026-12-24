@@ -141,7 +141,7 @@ docs/            arquitetura, avaliação, API, operação e auditoria
 
 ## Avaliação
 
-Execução de 4 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json): Postgres 16.2 com pgvector 0.6.2, embeddings `paraphrase-multilingual-MiniLM-L12-v2`, LLM mock, 451 trechos, k = 5. Nenhuma chamada paga.
+Execução de 24 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json) e resumida em [`reports/eval_latest.md`](reports/eval_latest.md): Postgres 16.2 com pgvector 0.6.2, embeddings `paraphrase-multilingual-MiniLM-L12-v2`, LLM mock, 451 trechos, k = 5. Nenhuma chamada paga.
 
 ```bash
 STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json

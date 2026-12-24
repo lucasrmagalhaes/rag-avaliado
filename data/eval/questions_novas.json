@@ -1,0 +1,302 @@
+[
+  {
+    "id": "n01",
+    "law": "LGPD",
+    "style": "lei",
+    "question": "Quais são os fundamentos da disciplina da proteção de dados pessoais?",
+    "expected_answer": "Respeito à privacidade, autodeterminação informativa, liberdade de expressão, inviolabilidade da intimidade, desenvolvimento econômico, livre iniciativa e direitos humanos.",
+    "expected_articles": [
+      "lgpd-art-2"
+    ]
+  },
+  {
+    "id": "n02",
+    "law": "LGPD",
+    "style": "coloquial",
+    "question": "Se eu guardo os contatos dos meus amigos no celular só para uso pessoal, a lei de proteção de dados vale para mim?",
+    "expected_answer": "Não. A lei não se aplica ao tratamento realizado por pessoa natural para fins exclusivamente particulares e não econômicos.",
+    "expected_articles": [
+      "lgpd-art-4"
+    ]
+  },
+  {
+    "id": "n03",
+    "law": "LGPD",
+    "style": "lei",
+    "question": "Em que hipóteses ocorre o término do tratamento de dados pessoais?",
+    "expected_answer": "Quando a finalidade foi alcançada ou os dados deixaram de ser necessários, no fim do período de tratamento, por comunicação do titular ou por determinação da autoridade nacional.",
+    "expected_articles": [
+      "lgpd-art-15"
+    ]
+  },
+  {
+    "id": "n04",
+    "law": "LGPD",
+    "style": "coloquial",
+    "question": "Depois que a empresa termina de usar meus dados, ela pode continuar guardando tudo?",
+    "expected_answer": "Os dados devem ser eliminados após o término do tratamento, autorizada a conservação para cumprimento de obrigação legal, estudo por órgão de pesquisa, transferência a terceiro ou uso exclusivo do controlador com dados anonimizados.",
+    "expected_articles": [
+      "lgpd-art-16"
+    ]
+  },
+  {
+    "id": "n05",
+    "law": "LGPD",
+    "style": "lei",
+    "question": "Em que prazo e formato o controlador deve atender à requisição de acesso aos dados pelo titular?",
+    "expected_answer": "Em formato simplificado, imediatamente, ou por declaração clara e completa, fornecida no prazo de até 15 dias.",
+    "expected_articles": [
+      "lgpd-art-19"
+    ]
+  },
+  {
+    "id": "n06",
+    "law": "LGPD",
+    "style": "coloquial",
+    "question": "Posso ser prejudicado por ter pedido para ver os meus dados?",
+    "expected_answer": "Não. Os dados referentes ao exercício regular de direitos pelo titular não podem ser utilizados em seu prejuízo.",
+    "expected_articles": [
+      "lgpd-art-21"
+    ]
+  },
+  {
+    "id": "n07",
+    "law": "LGPD",
+    "style": "lei",
+    "question": "Quem deve manter registro das operações de tratamento de dados pessoais?",
+    "expected_answer": "O controlador e o operador, especialmente quando o tratamento for baseado no legítimo interesse.",
+    "expected_articles": [
+      "lgpd-art-37"
+    ]
+  },
+  {
+    "id": "n08",
+    "law": "LGPD",
+    "style": "lei",
+    "question": "Quando a autoridade nacional pode exigir relatório de impacto à proteção de dados pessoais?",
+    "expected_answer": "A autoridade nacional poderá determinar ao controlador que elabore relatório de impacto à proteção de dados pessoais, inclusive de dados sensíveis, referente a suas operações de tratamento.",
+    "expected_articles": [
+      "lgpd-art-38"
+    ]
+  },
+  {
+    "id": "n09",
+    "law": "LGPD",
+    "style": "coloquial",
+    "question": "A empresa precisa ter uma pessoa responsável para eu reclamar sobre meus dados?",
+    "expected_answer": "Sim. O controlador deverá indicar encarregado, cuja identidade e contato devem ser divulgados publicamente, e que aceita reclamações e comunicações dos titulares.",
+    "expected_articles": [
+      "lgpd-art-41"
+    ]
+  },
+  {
+    "id": "n10",
+    "law": "LGPD",
+    "style": "coloquial",
+    "question": "Se um aplicativo vazar meus dados e eu tiver prejuízo, ele tem que me indenizar?",
+    "expected_answer": "Sim. O controlador ou operador que causar dano patrimonial, moral, individual ou coletivo em violação à legislação de proteção de dados é obrigado a repará-lo.",
+    "expected_articles": [
+      "lgpd-art-42"
+    ]
+  },
+  {
+    "id": "n11",
+    "law": "LGPD",
+    "style": "lei",
+    "question": "Em quais casos os agentes de tratamento não serão responsabilizados por danos?",
+    "expected_answer": "Quando provarem que não realizaram o tratamento, que não houve violação à legislação ou que o dano decorre de culpa exclusiva do titular ou de terceiro.",
+    "expected_articles": [
+      "lgpd-art-43"
+    ]
+  },
+  {
+    "id": "n12",
+    "law": "LGPD",
+    "style": "coloquial",
+    "question": "Quanto tempo depois de publicada a lei de proteção de dados passou a valer?",
+    "expected_answer": "Entra em vigor após decorridos 18 meses de sua publicação oficial.",
+    "expected_articles": [
+      "lgpd-art-65"
+    ]
+  },
+  {
+    "id": "n13",
+    "law": "CDC",
+    "style": "lei",
+    "question": "Quais são os objetivos da Política Nacional de Relações de Consumo?",
+    "expected_answer": "O atendimento das necessidades dos consumidores, o respeito a sua dignidade, saúde e segurança, a proteção de seus interesses econômicos, a melhoria da qualidade de vida e a transparência e harmonia das relações de consumo.",
+    "expected_articles": [
+      "cdc-art-4"
+    ]
+  },
+  {
+    "id": "n14",
+    "law": "CDC",
+    "style": "coloquial",
+    "question": "Uma loja pode vender um produto que ela sabe que é muito perigoso para a saúde?",
+    "expected_answer": "Não. O fornecedor não poderá colocar no mercado produto que sabe ou deveria saber apresentar alto grau de nocividade ou periculosidade à saúde ou segurança.",
+    "expected_articles": [
+      "cdc-art-10"
+    ]
+  },
+  {
+    "id": "n15",
+    "law": "CDC",
+    "style": "coloquial",
+    "question": "Quando o fabricante não pode ser identificado, quem responde pelo produto com defeito?",
+    "expected_answer": "O comerciante é igualmente responsável quando o fabricante, construtor, produtor ou importador não puderem ser identificados.",
+    "expected_articles": [
+      "cdc-art-13"
+    ]
+  },
+  {
+    "id": "n16",
+    "law": "CDC",
+    "style": "lei",
+    "question": "Qual é a responsabilidade do fornecedor de serviços por defeitos na prestação dos serviços?",
+    "expected_answer": "Responde, independentemente da existência de culpa, pela reparação dos danos causados aos consumidores por defeitos relativos à prestação dos serviços.",
+    "expected_articles": [
+      "cdc-art-14"
+    ]
+  },
+  {
+    "id": "n17",
+    "law": "CDC",
+    "style": "lei",
+    "question": "Qual é o prazo de prescrição da pretensão à reparação pelos danos causados por fato do produto ou do serviço?",
+    "expected_answer": "Prescreve em cinco anos, contados a partir do conhecimento do dano e de sua autoria.",
+    "expected_articles": [
+      "cdc-art-27"
+    ]
+  },
+  {
+    "id": "n18",
+    "law": "CDC",
+    "style": "coloquial",
+    "question": "O conserto do meu carro pode começar sem a oficina me passar o valor antes?",
+    "expected_answer": "O fornecedor de serviço é obrigado a entregar ao consumidor orçamento prévio discriminando mão de obra, materiais, condições de pagamento e datas de início e término.",
+    "expected_articles": [
+      "cdc-art-40"
+    ]
+  },
+  {
+    "id": "n19",
+    "law": "CDC",
+    "style": "coloquial",
+    "question": "Posso ver o que os birôs de crédito têm registrado sobre mim?",
+    "expected_answer": "Sim. O consumidor terá acesso às informações existentes em cadastros, fichas, registros e dados pessoais e de consumo arquivados sobre ele.",
+    "expected_articles": [
+      "cdc-art-43"
+    ]
+  },
+  {
+    "id": "n20",
+    "law": "CDC",
+    "style": "lei",
+    "question": "O que é contrato de adesão?",
+    "expected_answer": "Aquele cujas cláusulas tenham sido aprovadas pela autoridade competente ou estabelecidas unilateralmente pelo fornecedor, sem que o consumidor possa discutir ou modificar substancialmente seu conteúdo.",
+    "expected_articles": [
+      "cdc-art-54"
+    ]
+  },
+  {
+    "id": "n21",
+    "law": "CDC",
+    "style": "coloquial",
+    "question": "Um cobrador pode me ameaçar ou me expor no trabalho por causa de uma dívida?",
+    "expected_answer": "Não. Utilizar na cobrança de dívidas ameaça, coação ou procedimento que exponha o consumidor a ridículo ou interfira com seu trabalho é crime, com pena de detenção de três meses a um ano e multa.",
+    "expected_articles": [
+      "cdc-art-71"
+    ]
+  },
+  {
+    "id": "n22",
+    "law": "Marco Civil da Internet",
+    "style": "lei",
+    "question": "Quais são os objetivos da disciplina do uso da internet no Brasil?",
+    "expected_answer": "Promover o direito de acesso à internet a todos, o acesso à informação e ao conhecimento, a inovação e a adesão a padrões tecnológicos abertos.",
+    "expected_articles": [
+      "mci-art-4"
+    ]
+  },
+  {
+    "id": "n23",
+    "law": "Marco Civil da Internet",
+    "style": "lei",
+    "question": "Quais sanções se aplicam às infrações às normas de proteção aos registros, dados pessoais e comunicações privadas?",
+    "expected_answer": "Advertência, multa de até 10% do faturamento, suspensão temporária e proibição de exercício das atividades.",
+    "expected_articles": [
+      "mci-art-12"
+    ]
+  },
+  {
+    "id": "n24",
+    "law": "Marco Civil da Internet",
+    "style": "coloquial",
+    "question": "A operadora da minha internet pode guardar a lista dos sites e aplicativos que eu acesso?",
+    "expected_answer": "Não. Na provisão de conexão é vedado guardar os registros de acesso a aplicações de internet.",
+    "expected_articles": [
+      "mci-art-14"
+    ]
+  },
+  {
+    "id": "n25",
+    "law": "Marco Civil da Internet",
+    "style": "coloquial",
+    "question": "Se alguém publica algo ofensivo, a empresa que me fornece a conexão de internet pode ser processada por isso?",
+    "expected_answer": "Não. O provedor de conexão à internet não será responsabilizado civilmente por danos decorrentes de conteúdo gerado por terceiros.",
+    "expected_articles": [
+      "mci-art-18"
+    ]
+  },
+  {
+    "id": "n26",
+    "law": "Marco Civil da Internet",
+    "style": "coloquial",
+    "question": "Vazaram fotos íntimas minhas num site. O site responde se não tirar do ar depois que eu avisar?",
+    "expected_answer": "Sim. O provedor de aplicações será responsabilizado subsidiariamente se, após notificação do participante, não promover a indisponibilização do conteúdo.",
+    "expected_articles": [
+      "mci-art-21"
+    ]
+  },
+  {
+    "id": "n27",
+    "law": "Marco Civil da Internet",
+    "style": "lei",
+    "question": "Quem pode requerer ao juiz o fornecimento de registros de conexão ou de acesso a aplicações de internet?",
+    "expected_answer": "A parte interessada, com o propósito de formar conjunto probatório em processo judicial cível ou penal.",
+    "expected_articles": [
+      "mci-art-22"
+    ]
+  },
+  {
+    "id": "n28",
+    "law": "CLT",
+    "style": "lei",
+    "question": "Como a CLT define empregador?",
+    "expected_answer": "A empresa, individual ou coletiva, que, assumindo os riscos da atividade econômica, admite, assalaria e dirige a prestação pessoal de serviços.",
+    "expected_articles": [
+      "clt-art-2"
+    ]
+  },
+  {
+    "id": "n29",
+    "law": "CLT",
+    "style": "coloquial",
+    "question": "Depois de quanto tempo de trabalho na empresa eu ganho direito a tirar férias?",
+    "expected_answer": "O direito a férias é adquirido após cada período de doze meses de vigência do contrato de trabalho.",
+    "expected_articles": [
+      "clt-art-130"
+    ]
+  },
+  {
+    "id": "n30",
+    "law": "CLT",
+    "style": "coloquial",
+    "question": "Posso faltar ao trabalho sem desconto quando morre alguém da minha família?",
+    "expected_answer": "Sim, por até dois dias, em caso de falecimento de cônjuge, ascendente, descendente, irmão ou dependente econômico.",
+    "expected_articles": [
+      "clt-art-473"
+    ]
+  }
+]
