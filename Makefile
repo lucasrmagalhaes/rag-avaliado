@@ -44,5 +44,12 @@ eval-check:  ## roda a avaliação sem banco e confere se ela reproduz reports/e
 api:  ## API em http://127.0.0.1:8000 usando o Postgres de DATABASE_URL
 	$(PYTHON) -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-demo:  ## API sem banco e sem chave: corpus em memória e LLM mock
+demo:  ## um comando: sobe a API sem banco e sem chave, faz duas perguntas, confere e derruba
+	$(PYTHON) scripts/demo.py
+
+demo-server:  ## deixa a API no ar sem banco e sem chave (corpus em memória e LLM mock), na porta 8000
 	STORE_PROVIDER=memory LLM_PROVIDER=mock $(PYTHON) -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+demo-docker:  ## sobe Postgres e API pelo docker compose e roda a demo contra eles (deixa no ar)
+	docker compose up --build --detach --wait --wait-timeout 600
+	python3 scripts/demo.py --url http://127.0.0.1:8000

@@ -164,3 +164,73 @@ def test_prior_sweep_reports_both_datasets_per_alpha(monkeypatch, capsys):
     monkeypatch.setattr(sweep_prior, "ALPHAS", (0.0,))
     sweep_prior.main()
     assert "0.0000" in capsys.readouterr().out
+
+
+def test_demo_check_accepts_the_expected_answers_and_flags_the_rest():
+    import demo
+
+    answered, refused = demo.CASES
+    good = {"recusada": False, "resposta": "Sete dias. [1]", "citacoes": [{"chunk_id": "cdc-art-49-p1"}]}
+    assert demo.check(answered, good) == []
+    wrong = {"recusada": False, "resposta": "Sem citação.", "citacoes": [{"chunk_id": "cdc-art-18-p3"}]}
+    assert len(demo.check(answered, wrong)) == 2
+    assert demo.check(refused, {"recusada": True, "citacoes": []}) == []
+    problems = demo.check(refused, {"recusada": False, "citacoes": [{"chunk_id": "x"}]})
+    assert len(problems) == 2
+
+
+def test_demo_against_a_running_api(monkeypatch, capsys):
+    """O caminho `--url` (o do docker compose), com as respostas da API simuladas."""
+
+    import demo
+
+    answers = {
+        demo.CASES[0].question: {
+            "modo": "rrf",
+            "recusada": False,
+            "resposta": "Sete dias. [1]",
+            "citacoes": [
+                {
+                    "indice": 1,
+                    "usada": True,
+                    "lei": "CDC",
+                    "artigo": "Art. 49",
+                    "chunk_id": "cdc-art-49-p1",
+                    "score": 0.03,
+                }
+            ],
+        },
+        demo.CASES[1].question: {"modo": "rrf", "recusada": True, "resposta": "Não encontrei.", "citacoes": []},
+    }
+
+    def fake_request(url, payload=None, api_key="", timeout=60):
+        if url.endswith("/health"):
+            return {"status": "ok", "armazenamento": "postgres", "trechos": 451}
+        return answers[payload["pergunta"]]
+
+    monkeypatch.setattr(demo, "request", fake_request)
+    monkeypatch.setattr(sys, "argv", ["demo.py", "--url", "http://127.0.0.1:8000/"])
+    demo.main()
+    out = capsys.readouterr().out
+    assert "451 trechos" in out
+    assert "Demonstração concluída" in out
+
+    answers[demo.CASES[1].question] = {
+        "recusada": False,
+        "resposta": "Bolo.",
+        "citacoes": answers[demo.CASES[0].question]["citacoes"],
+    }
+    with pytest.raises(SystemExit) as raised:
+        demo.main()
+    assert raised.value.code == 1
+
+
+def test_demo_waits_for_the_corpus_and_gives_up_with_a_clear_message(monkeypatch):
+    import demo
+
+    with pytest.raises(ValueError, match="http"):
+        demo.request("file:///etc/passwd")
+    monkeypatch.setattr(demo, "request", lambda *args, **kwargs: {"status": "ok", "trechos": 0})
+    monkeypatch.setattr(demo.time, "sleep", lambda seconds: None)
+    with pytest.raises(SystemExit, match="não ficou pronta"):
+        demo.wait_until_ready("http://127.0.0.1:1", timeout=0.01)
