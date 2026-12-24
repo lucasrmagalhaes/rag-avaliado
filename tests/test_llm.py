@@ -275,10 +275,43 @@ def test_anthropic_http_error_never_carries_the_key(status):
     model = AnthropicLLM(anthropic_settings(), client_with(handler))
     with pytest.raises(LLMError) as raised:
         model.generate("Pergunta?", CONTEXTS)
-    assert str(raised.value) == f"anthropic: o provedor respondeu HTTP {status}"
+    assert str(raised.value).startswith(f"anthropic: o provedor respondeu HTTP {status}")
     assert "chave-secreta" not in str(raised.value)
+    assert "inválida" not in str(raised.value)
     assert "api.anthropic.com" not in str(raised.value)
     assert raised.value.__cause__ is None
+
+
+def test_anthropic_400_points_to_the_model_without_retrying():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(
+            400, json={"type": "error", "error": {"message": "thinking.type: adaptive not supported"}}
+        )
+
+    model = AnthropicLLM(anthropic_settings(anthropic_model="claude-modelo-antigo"), client_with(handler))
+    with pytest.raises(LLMError, match="ANTHROPIC_MODEL aceita thinking adaptativo") as raised:
+        model.generate("Pergunta?", CONTEXTS)
+    assert "claude-sonnet-5-6" in str(raised.value)
+    assert "not supported" not in str(raised.value)
+    # Uma chamada só, e nunca com o thinking desligado.
+    assert len(calls) == 1
+    assert calls[0]["thinking"] == {"type": "adaptive"}
+
+
+def test_anthropic_errors_other_than_400_carry_no_hint():
+    model = AnthropicLLM(anthropic_settings(), client_with(lambda _request: httpx.Response(401, json={})))
+    with pytest.raises(LLMError) as raised:
+        model.generate("Pergunta?", CONTEXTS)
+    assert str(raised.value) == "anthropic: o provedor respondeu HTTP 401"
+
+
+@pytest.mark.parametrize("value", [0, -1, 512])
+def test_anthropic_max_tokens_needs_room_for_thinking(value):
+    with pytest.raises(ValueError, match="anthropic_max_tokens"):
+        make_settings(anthropic_max_tokens=value)
 
 
 def test_citation_markers():

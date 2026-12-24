@@ -1,6 +1,6 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 import httpx
 
@@ -54,6 +54,9 @@ class MockLLM(LanguageModel):
 
 
 class _HTTPModel(LanguageModel):
+    # Dica acrescentada à mensagem de erro por status HTTP. Nunca leva o corpo da resposta.
+    http_error_hints: ClassVar[Mapping[int, str]] = {}
+
     def __init__(self, settings: Settings, client: httpx.Client | None = None):
         self.settings = settings
         # O transporte repete a conexão que falha antes de enviar. Erro HTTP do provedor não é repetido.
@@ -68,7 +71,9 @@ class _HTTPModel(LanguageModel):
         except httpx.HTTPError as exc:
             raise LLMError(f"{self.provider}: falha de rede ({type(exc).__name__})") from None
         if response.status_code >= 400:
-            raise LLMError(f"{self.provider}: o provedor respondeu HTTP {response.status_code}")
+            message = f"{self.provider}: o provedor respondeu HTTP {response.status_code}"
+            hint = self.http_error_hints.get(response.status_code)
+            raise LLMError(f"{message} ({hint})" if hint else message)
         try:
             payload = response.json()
         except ValueError:
@@ -151,6 +156,11 @@ class AnthropicLLM(_HTTPModel):
     provider = "anthropic"
     url = "https://api.anthropic.com/v1/messages"
     api_version = "2023-06-01"
+    # Modelo anterior ao 5.6 pode recusar `thinking: adaptive` ou `output_config` com 400.
+    # Não há nova tentativa sem esses campos: ela mudaria o comportamento em silêncio.
+    http_error_hints: ClassVar[Mapping[int, str]] = {
+        400: "confira se ANTHROPIC_MODEL aceita thinking adaptativo e output_config.effort; recomendado: claude-sonnet-5-6"
+    }
 
     def generate(self, question: str, contexts: Sequence[Hit]) -> LLMResult:
         prompt = build_user_prompt(question, contexts)

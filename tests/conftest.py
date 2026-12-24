@@ -40,6 +40,7 @@ def make_settings(**overrides: object) -> Settings:
         "gemini_model": "",
         "anthropic_api_key": "",
         "anthropic_model": "",
+        "anthropic_max_tokens": 4096,
         "langfuse_public_key": "",
         "langfuse_secret_key": "",
     }
