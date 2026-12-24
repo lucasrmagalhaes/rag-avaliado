@@ -22,7 +22,7 @@ Como subir, ingerir, observar e diagnosticar. Cada seção diz o que foi executa
 | `Makefile` | **Não executado.** A máquina não tinha `make`. Os comandos de cada alvo foram rodados um a um |
 | Workflow de CI | Rodou no GitHub no pull request #13: os quatro jobs passaram ([execução](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761)) |
 | Deploy no Cloud Run | **Não executado** |
-| Chamadas reais a OpenAI, Gemini e Langfuse | **Nenhuma.** Os clientes têm teste com transporte simulado |
+| Chamadas reais a OpenAI, Gemini, Anthropic e Langfuse | **Nenhuma.** Os clientes têm teste com transporte simulado |
 
 ## Três formas de subir
 
@@ -163,7 +163,9 @@ Antes de pôr em produção de verdade:
 | `503` com `Corpus vazio` | Banco no ar, sem ingestão | `scripts/ingest.py`, ou `AUTO_INGEST=true` |
 | `503` com `Armazenamento indisponível` | `DATABASE_URL` errado ou banco fora do ar | Veja o traceback no log da API. O corpo da resposta não traz o detalhe de propósito |
 | A API demora para aceitar conexão | Em memória, ela gera 451 embeddings ao subir | Espere `Application startup complete` |
-| `provedor_llm: mock` e `fallback_mock: true` com provedor pago configurado | Falta a chave ou o nome do modelo | Preencha `GEMINI_MODEL` ou `OPENAI_MODEL`. Não há modelo padrão |
+| `provedor_llm: mock` e `fallback_mock: true` com provedor pago configurado | Falta a chave do provedor | Preencha `OPENAI_API_KEY`, `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY` |
+| A API não sobe com `Defina ..._MODEL` | Chave preenchida, nome do modelo vazio | Preencha `OPENAI_MODEL`, `GEMINI_MODEL` ou `ANTHROPIC_MODEL` (recomendado: `claude-sonnet-5-6`). Não há modelo padrão |
+| `502` com provedor `anthropic` e `sem bloco de texto (stop_reason: max_tokens)` no log | O thinking consumiu o limite de saída | Aumente `ANTHROPIC_MAX_TOKENS` |
 | Tudo é recusado depois de trocar o modelo de embeddings | O limiar 0,36 vale para o MiniLM | Rode a avaliação e recalibre `REFUSAL_MIN_SIMILARITY` |
 | Erro de dimensão do vetor na ingestão | `EMBEDDING_DIM` mudou e a tabela `chunks` foi criada com a dimensão antiga | Apague as tabelas `chunks` e `documents` e rode a ingestão |
 | 27 testes pulados | `TEST_DATABASE_URL` não responde | Suba um Postgres com pgvector e aponte a variável para um banco de teste |

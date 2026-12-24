@@ -21,7 +21,7 @@ flowchart TB
     api --> grafo[app/graph.py<br/>LangGraph]
     grafo --> busca[app/retrieve.py<br/>5 modos de busca]
     busca --> store[app/store.py<br/>contrato Store]
-    grafo --> llm[app/llm.py<br/>mock, OpenAI ou Gemini]
+    grafo --> llm[app/llm.py<br/>mock, OpenAI, Gemini ou Anthropic]
     api -.->|depois da resposta| trace[app/tracing.py<br/>Langfuse opcional]
   end
 
@@ -222,6 +222,7 @@ O consumidor pode desistir do contrato, no prazo de 7 dias (...)
 | `mock` | Copia até três frases do contexto, as que têm mais palavras em comum com a pergunta | Diretamente. É o provedor do CI e da avaliação |
 | `openai` | `POST {OPENAI_BASE_URL}/chat/completions`, temperatura 0 | `httpx.MockTransport`. Nunca chamado contra a API real nesta revisão |
 | `gemini` | `POST .../models/{modelo}:generateContent`, chave no cabeçalho `x-goog-api-key` | `httpx.MockTransport`. Nunca chamado contra a API real nesta revisão |
+| `anthropic` | `POST https://api.anthropic.com/v1/messages`, chave em `x-api-key`, thinking adaptativo e effort `low`, sem temperatura. O texto vem dos blocos `type: text`, depois dos blocos de thinking; resposta sem texto (`max_tokens`, `refusal`) é erro | `httpx.MockTransport`. Nunca chamado contra a API real nesta revisão |
 
 Depois da geração, `check_citations` confere os marcadores. `[7]` com cinco trechos no contexto é uma fonte inventada: o marcador sai do texto e o caso vai para o log. Cada citação devolvida diz se foi `usada` na resposta.
 
