@@ -165,7 +165,7 @@ Antes de pôr em produção de verdade:
 | A API demora para aceitar conexão | Em memória, ela gera 451 embeddings ao subir | Espere `Application startup complete` |
 | `provedor_llm: mock` e `fallback_mock: true` com provedor pago configurado | Falta a chave do provedor | Preencha `OPENAI_API_KEY`, `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY` |
 | A API não sobe com `Defina ..._MODEL` | Chave preenchida, nome do modelo vazio | Preencha `OPENAI_MODEL`, `GEMINI_MODEL` ou `ANTHROPIC_MODEL` (recomendado: `claude-sonnet-5-6`). Não há modelo padrão |
-| `502` com provedor `anthropic` e `sem bloco de texto (stop_reason: max_tokens)` no log | O thinking consumiu o limite de saída | Aumente `ANTHROPIC_MAX_TOKENS` |
+| `502` com provedor `anthropic` e `sem bloco de texto (stop_reason: max_tokens)` ou `resposta incompleta (stop_reason: max_tokens)` no log | O thinking ou a resposta consumiu o limite de saída | Aumente `ANTHROPIC_MAX_TOKENS` |
 | `502` com provedor `anthropic` e `HTTP 400 (confira se ANTHROPIC_MODEL aceita thinking adaptativo ...)` no log | Modelo anterior ao 5.6, que recusa `thinking: adaptive` ou `output_config.effort` | Use `ANTHROPIC_MODEL=claude-sonnet-5-6`. O cliente não tenta de novo sem esses campos |
 | Tudo é recusado depois de trocar o modelo de embeddings | O limiar 0,36 vale para o MiniLM | Rode a avaliação e recalibre `REFUSAL_MIN_SIMILARITY` |
 | Erro de dimensão do vetor na ingestão | `EMBEDDING_DIM` mudou e a tabela `chunks` foi criada com a dimensão antiga | Apague as tabelas `chunks` e `documents` e rode a ingestão |
