@@ -1,0 +1,1998 @@
+{
+  "generated_at": "2026-12-24T03:03:09+00:00",
+  "python": "3.12.16",
+  "store": "memory",
+  "embedding_provider": "local",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "llm_provider": "mock",
+  "llm_effective": "mock",
+  "fallback_mock": false,
+  "judge": "lexical",
+  "judge_note": "Fidelidade e relevância são sobreposição de termos, sem LLM juiz. Com o LLM mock a resposta é copiada do contexto, então a fidelidade vale 1 por construção.",
+  "k": 5,
+  "n_chunks": 451,
+  "settings": {
+    "candidate_k": 20,
+    "rrf_k": 60,
+    "lexical_prior_alpha": 0.05,
+    "refusal_min_similarity": 0.36,
+    "chunk_max_chars": 550
+  },
+  "datasets": {
+    "original": {
+      "file": "data/eval/questions.json",
+      "n_questions": 50,
+      "modes": {
+        "vector": {
+          "n": 50,
+          "hit_rate": 0.7,
+          "hit_rate_ci95": [
+            0.5625,
+            0.809
+          ],
+          "recall": 0.7,
+          "mrr": 0.5046666666666667,
+          "mrr_ci95": [
+            0.382,
+            0.6313
+          ],
+          "context_recall": 0.6710363149062839,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.3142971169499383,
+          "latency_ms_p50": 88.44551400397904,
+          "latency_ms_p95": 373.20115200418513
+        },
+        "lexical": {
+          "n": 50,
+          "hit_rate": 0.9,
+          "hit_rate_ci95": [
+            0.7864,
+            0.9565
+          ],
+          "recall": 0.9,
+          "mrr": 0.83,
+          "mrr_ci95": [
+            0.73,
+            0.9133
+          ],
+          "context_recall": 0.8445978612890377,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.3444801774451791,
+          "latency_ms_p50": 79.76701299776323,
+          "latency_ms_p95": 150.2892100106692
+        },
+        "rrf": {
+          "n": 50,
+          "hit_rate": 0.94,
+          "hit_rate_ci95": [
+            0.8378,
+            0.9794
+          ],
+          "recall": 0.94,
+          "mrr": 0.79,
+          "mrr_ci95": [
+            0.6917,
+            0.8767
+          ],
+          "context_recall": 0.8455220367867426,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.36828598209676255,
+          "latency_ms_p50": 60.03727800271008,
+          "latency_ms_p95": 99.46493900497444
+        },
+        "hybrid": {
+          "n": 50,
+          "hit_rate": 0.94,
+          "hit_rate_ci95": [
+            0.8378,
+            0.9794
+          ],
+          "recall": 0.94,
+          "mrr": 0.8583333333333333,
+          "mrr_ci95": [
+            0.7683,
+            0.93
+          ],
+          "context_recall": 0.868249376440553,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.3754343013003729,
+          "latency_ms_p50": 52.66880799899809,
+          "latency_ms_p95": 88.56860100058839
+        },
+        "hybrid_rerank": {
+          "n": 50,
+          "hit_rate": 0.9,
+          "hit_rate_ci95": [
+            0.7864,
+            0.9565
+          ],
+          "recall": 0.9,
+          "mrr": 0.825,
+          "mrr_ci95": [
+            0.73,
+            0.91
+          ],
+          "context_recall": 0.8424867501779266,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.3515478509216379,
+          "latency_ms_p50": 68.99758700456005,
+          "latency_ms_p95": 135.48742298735306
+        }
+      },
+      "by_subset": {
+        "vector": {
+          "cita_artigo": {
+            "n": 14,
+            "hit_rate": 0.6428571428571429,
+            "mrr": 0.35595238095238096
+          },
+          "nao_cita_artigo": {
+            "n": 36,
+            "hit_rate": 0.7222222222222222,
+            "mrr": 0.5625
+          }
+        },
+        "lexical": {
+          "cita_artigo": {
+            "n": 14,
+            "hit_rate": 1.0,
+            "mrr": 1.0
+          },
+          "nao_cita_artigo": {
+            "n": 36,
+            "hit_rate": 0.8611111111111112,
+            "mrr": 0.7638888888888888
+          }
+        },
+        "rrf": {
+          "cita_artigo": {
+            "n": 14,
+            "hit_rate": 1.0,
+            "mrr": 0.75
+          },
+          "nao_cita_artigo": {
+            "n": 36,
+            "hit_rate": 0.9166666666666666,
+            "mrr": 0.8055555555555556
+          }
+        },
+        "hybrid": {
+          "cita_artigo": {
+            "n": 14,
+            "hit_rate": 1.0,
+            "mrr": 1.0
+          },
+          "nao_cita_artigo": {
+            "n": 36,
+            "hit_rate": 0.9166666666666666,
+            "mrr": 0.8032407407407408
+          }
+        },
+        "hybrid_rerank": {
+          "cita_artigo": {
+            "n": 14,
+            "hit_rate": 1.0,
+            "mrr": 1.0
+          },
+          "nao_cita_artigo": {
+            "n": 36,
+            "hit_rate": 0.8611111111111112,
+            "mrr": 0.7569444444444444
+          }
+        }
+      },
+      "by_law": {
+        "vector": {
+          "CDC": {
+            "n": 10,
+            "hits": 7,
+            "hit_rate": 0.7,
+            "hit_rate_ci95": [
+              0.3968,
+              0.8922
+            ],
+            "mrr": 0.545
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 5,
+            "hit_rate": 0.8333333333333334,
+            "hit_rate_ci95": [
+              0.4365,
+              0.9699
+            ],
+            "mrr": 0.513888888888889
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 6,
+            "hit_rate": 0.75,
+            "hit_rate_ci95": [
+              0.4093,
+              0.9285
+            ],
+            "mrr": 0.43125
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 11,
+            "hit_rate": 0.6111111111111112,
+            "hit_rate_ci95": [
+              0.3862,
+              0.797
+            ],
+            "mrr": 0.5324074074074074
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 6,
+            "hit_rate": 0.75,
+            "hit_rate_ci95": [
+              0.4093,
+              0.9285
+            ],
+            "mrr": 0.4583333333333333
+          }
+        },
+        "lexical": {
+          "CDC": {
+            "n": 10,
+            "hits": 8,
+            "hit_rate": 0.8,
+            "hit_rate_ci95": [
+              0.4902,
+              0.9433
+            ],
+            "mrr": 0.6833333333333333
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 5,
+            "hit_rate": 0.8333333333333334,
+            "hit_rate_ci95": [
+              0.4365,
+              0.9699
+            ],
+            "mrr": 0.8333333333333334
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 1.0
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 16,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.672,
+              0.969
+            ],
+            "mrr": 0.8240740740740741
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.8541666666666666
+          }
+        },
+        "rrf": {
+          "CDC": {
+            "n": 10,
+            "hits": 9,
+            "hit_rate": 0.9,
+            "hit_rate_ci95": [
+              0.5958,
+              0.9821
+            ],
+            "mrr": 0.7833333333333333
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 6,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrr": 0.875
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.7916666666666666
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 16,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.672,
+              0.969
+            ],
+            "mrr": 0.7824074074074074
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.75
+          }
+        },
+        "hybrid": {
+          "CDC": {
+            "n": 10,
+            "hits": 9,
+            "hit_rate": 0.9,
+            "hit_rate_ci95": [
+              0.5958,
+              0.9821
+            ],
+            "mrr": 0.775
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 6,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrr": 0.8888888888888888
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 1.0
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 16,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.672,
+              0.969
+            ],
+            "mrr": 0.8240740740740741
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.875
+          }
+        },
+        "hybrid_rerank": {
+          "CDC": {
+            "n": 10,
+            "hits": 9,
+            "hit_rate": 0.9,
+            "hit_rate_ci95": [
+              0.5958,
+              0.9821
+            ],
+            "mrr": 0.725
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 5,
+            "hit_rate": 0.8333333333333334,
+            "hit_rate_ci95": [
+              0.4365,
+              0.9699
+            ],
+            "mrr": 0.8333333333333334
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 1.0
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 16,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.672,
+              0.969
+            ],
+            "mrr": 0.8055555555555556
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 7,
+            "hit_rate": 0.875,
+            "hit_rate_ci95": [
+              0.5291,
+              0.9776
+            ],
+            "mrr": 0.8125
+          }
+        }
+      },
+      "paired_vs_default": {
+        "vector": {
+          "n": 50,
+          "only_a": 12,
+          "only_b": 0,
+          "only_a_ids": [
+            "q01",
+            "q02",
+            "q03",
+            "q07",
+            "q08",
+            "q19",
+            "q20",
+            "q34",
+            "q35",
+            "q41",
+            "q44",
+            "q49"
+          ],
+          "only_b_ids": [],
+          "p_value_mcnemar": 0.0005
+        },
+        "lexical": {
+          "n": 50,
+          "only_a": 2,
+          "only_b": 0,
+          "only_a_ids": [
+            "q27",
+            "q45"
+          ],
+          "only_b_ids": [],
+          "p_value_mcnemar": 0.5
+        },
+        "hybrid": {
+          "n": 50,
+          "only_a": 0,
+          "only_b": 0,
+          "only_a_ids": [],
+          "only_b_ids": [],
+          "p_value_mcnemar": 1.0
+        },
+        "hybrid_rerank": {
+          "n": 50,
+          "only_a": 2,
+          "only_b": 0,
+          "only_a_ids": [
+            "q23",
+            "q45"
+          ],
+          "only_b_ids": [],
+          "p_value_mcnemar": 0.5
+        }
+      },
+      "rank_distribution": {
+        "first": 34,
+        "second_to_k": 13,
+        "miss": 3
+      },
+      "errors": {
+        "mode": "rrf",
+        "n": 3,
+        "by_type": {
+          "norma_certa_artigo_errado": 3
+        },
+        "missed_by_all_modes": 3,
+        "items": [
+          {
+            "id": "q06",
+            "law": "LGPD",
+            "question": "Como a LGPD define consentimento?",
+            "expected": [
+              "lgpd-art-5"
+            ],
+            "retrieved": [
+              "lgpd-art-7",
+              "lgpd-art-9",
+              "lgpd-art-18",
+              "lgpd-art-8"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "q11",
+            "law": "LGPD",
+            "question": "Como deve ser o consentimento para tratar dado pessoal sensível na LGPD?",
+            "expected": [
+              "lgpd-art-11"
+            ],
+            "retrieved": [
+              "lgpd-art-9",
+              "lgpd-art-8",
+              "lgpd-art-7",
+              "lgpd-art-14"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "q28",
+            "law": "CDC",
+            "question": "Quem é fornecedor segundo o Código de Defesa do Consumidor?",
+            "expected": [
+              "cdc-art-3"
+            ],
+            "retrieved": [
+              "cdc-art-34",
+              "cdc-art-51",
+              "cdc-art-24",
+              "cdc-art-10"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          }
+        ]
+      }
+    },
+    "parafraseado": {
+      "file": "data/eval/questions_paraphrased.json",
+      "n_questions": 50,
+      "modes": {
+        "vector": {
+          "n": 50,
+          "hit_rate": 0.6,
+          "hit_rate_ci95": [
+            0.4618,
+            0.7239
+          ],
+          "recall": 0.6,
+          "mrr": 0.44799999999999995,
+          "mrr_ci95": [
+            0.3273,
+            0.5673
+          ],
+          "context_recall": 0.6778909456556516,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.16521603447704936,
+          "latency_ms_p50": 51.0321159963496,
+          "latency_ms_p95": 96.93641999911051
+        },
+        "lexical": {
+          "n": 50,
+          "hit_rate": 0.48,
+          "hit_rate_ci95": [
+            0.348,
+            0.6149
+          ],
+          "recall": 0.48,
+          "mrr": 0.3706666666666667,
+          "mrr_ci95": [
+            0.254,
+            0.4947
+          ],
+          "context_recall": 0.4640092623235038,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.1236320332438118,
+          "latency_ms_p50": 51.38064100174233,
+          "latency_ms_p95": 100.7421479880577
+        },
+        "rrf": {
+          "n": 50,
+          "hit_rate": 0.64,
+          "hit_rate_ci95": [
+            0.5014,
+            0.7586
+          ],
+          "recall": 0.64,
+          "mrr": 0.4513333333333333,
+          "mrr_ci95": [
+            0.333,
+            0.5713
+          ],
+          "context_recall": 0.6485361316530047,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.14878704348065355,
+          "latency_ms_p50": 38.04402699461207,
+          "latency_ms_p95": 66.90105299639981
+        },
+        "hybrid": {
+          "n": 50,
+          "hit_rate": 0.54,
+          "hit_rate_ci95": [
+            0.404,
+            0.6703
+          ],
+          "recall": 0.54,
+          "mrr": 0.39399999999999996,
+          "mrr_ci95": [
+            0.2833,
+            0.5107
+          ],
+          "context_recall": 0.5707336943242516,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.14526516289116398,
+          "latency_ms_p50": 33.077297994168475,
+          "latency_ms_p95": 57.21965798875317
+        },
+        "hybrid_rerank": {
+          "n": 50,
+          "hit_rate": 0.42,
+          "hit_rate_ci95": [
+            0.2937,
+            0.5577
+          ],
+          "recall": 0.42,
+          "mrr": 0.2846666666666666,
+          "mrr_ci95": [
+            0.178,
+            0.4013
+          ],
+          "context_recall": 0.48236798890823657,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.12303222426603501,
+          "latency_ms_p50": 37.28941999725066,
+          "latency_ms_p95": 62.80526200134773
+        }
+      },
+      "by_subset": {
+        "vector": {
+          "nao_cita_artigo": {
+            "n": 50,
+            "hit_rate": 0.6,
+            "mrr": 0.44799999999999995
+          }
+        },
+        "lexical": {
+          "nao_cita_artigo": {
+            "n": 50,
+            "hit_rate": 0.48,
+            "mrr": 0.3706666666666667
+          }
+        },
+        "rrf": {
+          "nao_cita_artigo": {
+            "n": 50,
+            "hit_rate": 0.64,
+            "mrr": 0.4513333333333333
+          }
+        },
+        "hybrid": {
+          "nao_cita_artigo": {
+            "n": 50,
+            "hit_rate": 0.54,
+            "mrr": 0.39399999999999996
+          }
+        },
+        "hybrid_rerank": {
+          "nao_cita_artigo": {
+            "n": 50,
+            "hit_rate": 0.42,
+            "mrr": 0.2846666666666666
+          }
+        }
+      },
+      "by_law": {
+        "vector": {
+          "CDC": {
+            "n": 10,
+            "hits": 5,
+            "hit_rate": 0.5,
+            "hit_rate_ci95": [
+              0.2366,
+              0.7634
+            ],
+            "mrr": 0.45
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 6,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrr": 0.7000000000000001
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 7,
+            "hit_rate": 0.875,
+            "hit_rate_ci95": [
+              0.5291,
+              0.9776
+            ],
+            "mrr": 0.75
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 6,
+            "hit_rate": 0.3333333333333333,
+            "hit_rate_ci95": [
+              0.1628,
+              0.5625
+            ],
+            "mrr": 0.2037037037037037
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 6,
+            "hit_rate": 0.75,
+            "hit_rate_ci95": [
+              0.4093,
+              0.9285
+            ],
+            "mrr": 0.5041666666666667
+          }
+        },
+        "lexical": {
+          "CDC": {
+            "n": 10,
+            "hits": 3,
+            "hit_rate": 0.3,
+            "hit_rate_ci95": [
+              0.1078,
+              0.6032
+            ],
+            "mrr": 0.3
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 4,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrr": 0.5833333333333334
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.75
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 7,
+            "hit_rate": 0.3888888888888889,
+            "hit_rate_ci95": [
+              0.203,
+              0.6138
+            ],
+            "mrr": 0.2888888888888889
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 2,
+            "hit_rate": 0.25,
+            "hit_rate_ci95": [
+              0.0715,
+              0.5907
+            ],
+            "mrr": 0.10416666666666666
+          }
+        },
+        "rrf": {
+          "CDC": {
+            "n": 10,
+            "hits": 6,
+            "hit_rate": 0.6,
+            "hit_rate_ci95": [
+              0.3127,
+              0.8318
+            ],
+            "mrr": 0.4166666666666667
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 4,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrr": 0.6666666666666666
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 7,
+            "hit_rate": 0.875,
+            "hit_rate_ci95": [
+              0.5291,
+              0.9776
+            ],
+            "mrr": 0.8125
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 10,
+            "hit_rate": 0.5555555555555556,
+            "hit_rate_ci95": [
+              0.3372,
+              0.7544
+            ],
+            "mrr": 0.29537037037037034
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 5,
+            "hit_rate": 0.625,
+            "hit_rate_ci95": [
+              0.3057,
+              0.8632
+            ],
+            "mrr": 0.3229166666666667
+          }
+        },
+        "hybrid": {
+          "CDC": {
+            "n": 10,
+            "hits": 4,
+            "hit_rate": 0.4,
+            "hit_rate_ci95": [
+              0.1682,
+              0.6873
+            ],
+            "mrr": 0.3
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 4,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrr": 0.5833333333333334
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.75
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 9,
+            "hit_rate": 0.5,
+            "hit_rate_ci95": [
+              0.2903,
+              0.7097
+            ],
+            "mrr": 0.3537037037037037
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 2,
+            "hit_rate": 0.25,
+            "hit_rate_ci95": [
+              0.0715,
+              0.5907
+            ],
+            "mrr": 0.10416666666666666
+          }
+        },
+        "hybrid_rerank": {
+          "CDC": {
+            "n": 10,
+            "hits": 4,
+            "hit_rate": 0.4,
+            "hit_rate_ci95": [
+              0.1682,
+              0.6873
+            ],
+            "mrr": 0.33333333333333337
+          },
+          "CLT": {
+            "n": 6,
+            "hits": 2,
+            "hit_rate": 0.3333333333333333,
+            "hit_rate_ci95": [
+              0.0968,
+              0.7
+            ],
+            "mrr": 0.2222222222222222
+          },
+          "Constituição": {
+            "n": 8,
+            "hits": 8,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6756,
+              1.0
+            ],
+            "mrr": 0.75
+          },
+          "LGPD": {
+            "n": 18,
+            "hits": 7,
+            "hit_rate": 0.3888888888888889,
+            "hit_rate_ci95": [
+              0.203,
+              0.6138
+            ],
+            "mrr": 0.19814814814814813
+          },
+          "Marco Civil da Internet": {
+            "n": 8,
+            "hits": 0,
+            "hit_rate": 0.0,
+            "hit_rate_ci95": [
+              0.0,
+              0.3244
+            ],
+            "mrr": 0.0
+          }
+        }
+      },
+      "paired_vs_default": {
+        "vector": {
+          "n": 50,
+          "only_a": 7,
+          "only_b": 5,
+          "only_a_ids": [
+            "p02",
+            "p04",
+            "p05",
+            "p09",
+            "p11",
+            "p14",
+            "p35"
+          ],
+          "only_b_ids": [
+            "p03",
+            "p12",
+            "p21",
+            "p45",
+            "p49"
+          ],
+          "p_value_mcnemar": 0.7744
+        },
+        "lexical": {
+          "n": 50,
+          "only_a": 10,
+          "only_b": 2,
+          "only_a_ids": [
+            "p09",
+            "p10",
+            "p11",
+            "p16",
+            "p23",
+            "p24",
+            "p25",
+            "p27",
+            "p33",
+            "p36"
+          ],
+          "only_b_ids": [
+            "p03",
+            "p38"
+          ],
+          "p_value_mcnemar": 0.0386
+        },
+        "hybrid": {
+          "n": 50,
+          "only_a": 6,
+          "only_b": 1,
+          "only_a_ids": [
+            "p16",
+            "p23",
+            "p24",
+            "p25",
+            "p27",
+            "p33"
+          ],
+          "only_b_ids": [
+            "p38"
+          ],
+          "p_value_mcnemar": 0.125
+        },
+        "hybrid_rerank": {
+          "n": 50,
+          "only_a": 13,
+          "only_b": 2,
+          "only_a_ids": [
+            "p09",
+            "p10",
+            "p11",
+            "p16",
+            "p19",
+            "p23",
+            "p24",
+            "p25",
+            "p26",
+            "p27",
+            "p33",
+            "p46",
+            "p47"
+          ],
+          "only_b_ids": [
+            "p03",
+            "p38"
+          ],
+          "p_value_mcnemar": 0.0074
+        }
+      },
+      "rank_distribution": {
+        "first": 17,
+        "second_to_k": 15,
+        "miss": 18
+      },
+      "errors": {
+        "mode": "rrf",
+        "n": 18,
+        "by_type": {
+          "norma_certa_artigo_errado": 17,
+          "norma_errada": 1
+        },
+        "missed_by_all_modes": 12,
+        "items": [
+          {
+            "id": "p01",
+            "law": "LGPD",
+            "question": "Para que serve a lei brasileira de proteção de dados?",
+            "expected": [
+              "lgpd-art-1"
+            ],
+            "retrieved": [
+              "mci-art-11",
+              "cf-art-5",
+              "lgpd-art-4",
+              "lgpd-art-34"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p03",
+            "law": "LGPD",
+            "question": "Informações sobre religião, saúde ou biometria de alguém têm classificação especial na lei de dados?",
+            "expected": [
+              "lgpd-art-5"
+            ],
+            "retrieved": [
+              "lgpd-art-23",
+              "lgpd-art-6",
+              "cdc-art-43",
+              "lgpd-art-14",
+              "lgpd-art-20"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "p06",
+            "law": "LGPD",
+            "question": "O que significa concordar com o uso dos meus dados, segundo a lei de privacidade?",
+            "expected": [
+              "lgpd-art-5"
+            ],
+            "retrieved": [
+              "lgpd-art-27",
+              "lgpd-art-17",
+              "lgpd-art-26",
+              "lgpd-art-18",
+              "lgpd-art-2"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p07",
+            "law": "LGPD",
+            "question": "Uma empresa pode coletar mais informações pessoais do que precisa para o serviço?",
+            "expected": [
+              "lgpd-art-6"
+            ],
+            "retrieved": [
+              "cdc-art-14",
+              "cdc-art-43",
+              "lgpd-art-23",
+              "cdc-art-30",
+              "lgpd-art-5"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p08",
+            "law": "LGPD",
+            "question": "Se eu autorizar, a empresa pode usar minhas informações pessoais?",
+            "expected": [
+              "lgpd-art-7"
+            ],
+            "retrieved": [
+              "lgpd-art-20",
+              "lgpd-art-61",
+              "mci-art-10",
+              "lgpd-art-41",
+              "mci-art-7"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p12",
+            "law": "LGPD",
+            "question": "Um aplicativo quer cadastrar informações de um menino de oito anos. Quem precisa autorizar?",
+            "expected": [
+              "lgpd-art-14"
+            ],
+            "retrieved": [
+              "cdc-art-43",
+              "mci-art-20",
+              "lgpd-art-9",
+              "mci-art-29",
+              "cdc-art-64"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "p15",
+            "law": "LGPD",
+            "question": "Uma empresa pode mandar dados de brasileiros para servidores em outro país?",
+            "expected": [
+              "lgpd-art-33"
+            ],
+            "retrieved": [
+              "lgpd-art-4",
+              "cf-art-5",
+              "lgpd-art-5",
+              "lgpd-art-61",
+              "mci-art-11"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p17",
+            "law": "LGPD",
+            "question": "Houve um vazamento de dados na empresa. Quem ela é obrigada a avisar?",
+            "expected": [
+              "lgpd-art-48"
+            ],
+            "retrieved": [
+              "mci-art-12",
+              "lgpd-art-18",
+              "lgpd-art-43",
+              "cdc-art-26",
+              "cf-art-5"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p20",
+            "law": "Marco Civil da Internet",
+            "question": "Alguém pode interceptar o que eu envio pela internet sem autorização de um juiz?",
+            "expected": [
+              "mci-art-7"
+            ],
+            "retrieved": [
+              "mci-art-23",
+              "mci-art-15",
+              "mci-art-22",
+              "mci-art-5",
+              "cdc-art-82"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p21",
+            "law": "Marco Civil da Internet",
+            "question": "A operadora pode deixar um serviço de vídeo mais lento que os outros na minha banda larga?",
+            "expected": [
+              "mci-art-9"
+            ],
+            "retrieved": [
+              "mci-art-21",
+              "mci-art-13",
+              "cdc-art-39",
+              "mci-art-7",
+              "lgpd-art-44"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "p22",
+            "law": "Marco Civil da Internet",
+            "question": "A operadora pode passar para terceiros o histórico de quando eu me conectei, sem decisão da Justiça?",
+            "expected": [
+              "mci-art-10"
+            ],
+            "retrieved": [
+              "mci-art-23",
+              "cdc-art-15",
+              "cdc-art-93",
+              "mci-art-22",
+              "lgpd-art-44"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p28",
+            "law": "CDC",
+            "question": "Quem a lei de proteção de quem compra trata como vendedor ou prestador?",
+            "expected": [
+              "cdc-art-3"
+            ],
+            "retrieved": [
+              "cdc-art-75",
+              "cdc-art-13",
+              "cdc-art-38",
+              "cdc-art-2",
+              "cdc-art-66"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p29",
+            "law": "CDC",
+            "question": "A loja é obrigada a dizer com clareza quanto custa o produto e que perigos ele oferece?",
+            "expected": [
+              "cdc-art-6"
+            ],
+            "retrieved": [
+              "cdc-art-12",
+              "cdc-art-56",
+              "cdc-art-58",
+              "cdc-art-10",
+              "cdc-art-8"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p31",
+            "law": "CDC",
+            "question": "Comprei um aparelho com problema e a assistência não consertou em um mês. Quais são as minhas opções?",
+            "expected": [
+              "cdc-art-18"
+            ],
+            "retrieved": [
+              "cdc-art-12",
+              "cdc-art-14",
+              "lgpd-art-44",
+              "cf-art-6",
+              "cf-art-5"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p34",
+            "law": "CDC",
+            "question": "A loja pode me obrigar a levar um segundo item para vender o que eu quero?",
+            "expected": [
+              "cdc-art-39"
+            ],
+            "retrieved": [
+              "cdc-art-13",
+              "cdc-art-49",
+              "cdc-art-18",
+              "cdc-art-35",
+              "mci-art-15"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          },
+          {
+            "id": "p38",
+            "law": "Constituição",
+            "question": "A Constituição protege a minha privacidade e a minha imagem?",
+            "expected": [
+              "cf-art-5"
+            ],
+            "retrieved": [
+              "lgpd-art-17",
+              "lgpd-art-2",
+              "mci-art-10",
+              "mci-art-23",
+              "mci-art-8"
+            ],
+            "type": "norma_errada",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "p45",
+            "law": "CLT",
+            "question": "Pela lei trabalhista de 1943, o que caracteriza alguém como funcionário de uma empresa?",
+            "expected": [
+              "clt-art-3"
+            ],
+            "retrieved": [
+              "clt-art-2",
+              "clt-art-477",
+              "clt-art-482",
+              "clt-art-442"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "p49",
+            "law": "CLT",
+            "question": "Pela lei trabalhista de 1943, desonestidade do funcionário permite demissão por falta grave?",
+            "expected": [
+              "clt-art-482"
+            ],
+            "retrieved": [
+              "clt-art-487",
+              "clt-art-477",
+              "clt-art-442",
+              "clt-art-2"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          }
+        ]
+      }
+    },
+    "novas": {
+      "file": "data/eval/questions_novas.json",
+      "n_questions": 30,
+      "modes": {
+        "vector": {
+          "n": 30,
+          "hit_rate": 0.7333333333333333,
+          "hit_rate_ci95": [
+            0.5555,
+            0.8582
+          ],
+          "recall": 0.7333333333333333,
+          "mrr": 0.6333333333333333,
+          "mrr_ci95": [
+            0.4833,
+            0.7833
+          ],
+          "context_recall": 0.7626838011203336,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.3294256604433678,
+          "latency_ms_p50": 27.456313007860444,
+          "latency_ms_p95": 48.49283100338653
+        },
+        "lexical": {
+          "n": 30,
+          "hit_rate": 0.7333333333333333,
+          "hit_rate_ci95": [
+            0.5555,
+            0.8582
+          ],
+          "recall": 0.7333333333333333,
+          "mrr": 0.6194444444444444,
+          "mrr_ci95": [
+            0.4639,
+            0.7667
+          ],
+          "context_recall": 0.7063346604948771,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.28207476201851883,
+          "latency_ms_p50": 27.834268010337837,
+          "latency_ms_p95": 58.053751999977976
+        },
+        "rrf": {
+          "n": 30,
+          "hit_rate": 0.9,
+          "hit_rate_ci95": [
+            0.7438,
+            0.9654
+          ],
+          "recall": 0.9,
+          "mrr": 0.725,
+          "mrr_ci95": [
+            0.5861,
+            0.8528
+          ],
+          "context_recall": 0.8584748156613481,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.30895419837613197,
+          "latency_ms_p50": 56.25970299297478,
+          "latency_ms_p95": 94.94531199743506
+        },
+        "hybrid": {
+          "n": 30,
+          "hit_rate": 0.7666666666666667,
+          "hit_rate_ci95": [
+            0.5907,
+            0.8821
+          ],
+          "recall": 0.7666666666666667,
+          "mrr": 0.6666666666666666,
+          "mrr_ci95": [
+            0.5056,
+            0.8111
+          ],
+          "context_recall": 0.7397184988787157,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.28266161163356124,
+          "latency_ms_p50": 34.51520900125615,
+          "latency_ms_p95": 58.50971300969832
+        },
+        "hybrid_rerank": {
+          "n": 30,
+          "hit_rate": 0.7666666666666667,
+          "hit_rate_ci95": [
+            0.5907,
+            0.8821
+          ],
+          "recall": 0.7666666666666667,
+          "mrr": 0.5816666666666667,
+          "mrr_ci95": [
+            0.4317,
+            0.725
+          ],
+          "context_recall": 0.7139320630922797,
+          "refused": 0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.2772728023494563,
+          "latency_ms_p50": 35.890831000870094,
+          "latency_ms_p95": 55.31785600760486
+        }
+      },
+      "by_subset": {
+        "vector": {
+          "nao_cita_artigo": {
+            "n": 30,
+            "hit_rate": 0.7333333333333333,
+            "mrr": 0.6333333333333333
+          }
+        },
+        "lexical": {
+          "nao_cita_artigo": {
+            "n": 30,
+            "hit_rate": 0.7333333333333333,
+            "mrr": 0.6194444444444444
+          }
+        },
+        "rrf": {
+          "nao_cita_artigo": {
+            "n": 30,
+            "hit_rate": 0.9,
+            "mrr": 0.725
+          }
+        },
+        "hybrid": {
+          "nao_cita_artigo": {
+            "n": 30,
+            "hit_rate": 0.7666666666666667,
+            "mrr": 0.6666666666666666
+          }
+        },
+        "hybrid_rerank": {
+          "nao_cita_artigo": {
+            "n": 30,
+            "hit_rate": 0.7666666666666667,
+            "mrr": 0.5816666666666667
+          }
+        }
+      },
+      "by_law": {
+        "vector": {
+          "CDC": {
+            "n": 9,
+            "hits": 8,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.565,
+              0.9801
+            ],
+            "mrr": 0.7777777777777778
+          },
+          "CLT": {
+            "n": 3,
+            "hits": 2,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.2077,
+              0.9385
+            ],
+            "mrr": 0.5
+          },
+          "LGPD": {
+            "n": 12,
+            "hits": 8,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3906,
+              0.8619
+            ],
+            "mrr": 0.5416666666666666
+          },
+          "Marco Civil da Internet": {
+            "n": 6,
+            "hits": 4,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrr": 0.6666666666666666
+          }
+        },
+        "lexical": {
+          "CDC": {
+            "n": 9,
+            "hits": 8,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.565,
+              0.9801
+            ],
+            "mrr": 0.7777777777777778
+          },
+          "CLT": {
+            "n": 3,
+            "hits": 3,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrr": 0.6666666666666666
+          },
+          "LGPD": {
+            "n": 12,
+            "hits": 7,
+            "hit_rate": 0.5833333333333334,
+            "hit_rate_ci95": [
+              0.3195,
+              0.8067
+            ],
+            "mrr": 0.5208333333333334
+          },
+          "Marco Civil da Internet": {
+            "n": 6,
+            "hits": 4,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrr": 0.5555555555555556
+          }
+        },
+        "rrf": {
+          "CDC": {
+            "n": 9,
+            "hits": 9,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.7008,
+              1.0
+            ],
+            "mrr": 0.9444444444444444
+          },
+          "CLT": {
+            "n": 3,
+            "hits": 3,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrr": 0.8333333333333334
+          },
+          "LGPD": {
+            "n": 12,
+            "hits": 9,
+            "hit_rate": 0.75,
+            "hit_rate_ci95": [
+              0.4677,
+              0.9111
+            ],
+            "mrr": 0.5347222222222222
+          },
+          "Marco Civil da Internet": {
+            "n": 6,
+            "hits": 6,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrr": 0.7222222222222222
+          }
+        },
+        "hybrid": {
+          "CDC": {
+            "n": 9,
+            "hits": 8,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.565,
+              0.9801
+            ],
+            "mrr": 0.8888888888888888
+          },
+          "CLT": {
+            "n": 3,
+            "hits": 3,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrr": 0.6666666666666666
+          },
+          "LGPD": {
+            "n": 12,
+            "hits": 7,
+            "hit_rate": 0.5833333333333334,
+            "hit_rate_ci95": [
+              0.3195,
+              0.8067
+            ],
+            "mrr": 0.5277777777777778
+          },
+          "Marco Civil da Internet": {
+            "n": 6,
+            "hits": 5,
+            "hit_rate": 0.8333333333333334,
+            "hit_rate_ci95": [
+              0.4365,
+              0.9699
+            ],
+            "mrr": 0.611111111111111
+          }
+        },
+        "hybrid_rerank": {
+          "CDC": {
+            "n": 9,
+            "hits": 8,
+            "hit_rate": 0.8888888888888888,
+            "hit_rate_ci95": [
+              0.565,
+              0.9801
+            ],
+            "mrr": 0.6666666666666666
+          },
+          "CLT": {
+            "n": 3,
+            "hits": 3,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrr": 0.6666666666666666
+          },
+          "LGPD": {
+            "n": 12,
+            "hits": 8,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3906,
+              0.8619
+            ],
+            "mrr": 0.5166666666666667
+          },
+          "Marco Civil da Internet": {
+            "n": 6,
+            "hits": 4,
+            "hit_rate": 0.6666666666666666,
+            "hit_rate_ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrr": 0.5416666666666666
+          }
+        }
+      },
+      "by_style": {
+        "vector": {
+          "coloquial": {
+            "n": 16,
+            "hits": 10,
+            "hit_rate": 0.625,
+            "hit_rate_ci95": [
+              0.3864,
+              0.8152
+            ],
+            "mrr": 0.5
+          },
+          "lei": {
+            "n": 14,
+            "hits": 12,
+            "hit_rate": 0.8571428571428571,
+            "hit_rate_ci95": [
+              0.6006,
+              0.9599
+            ],
+            "mrr": 0.7857142857142857
+          }
+        },
+        "lexical": {
+          "coloquial": {
+            "n": 16,
+            "hits": 8,
+            "hit_rate": 0.5,
+            "hit_rate_ci95": [
+              0.28,
+              0.72
+            ],
+            "mrr": 0.328125
+          },
+          "lei": {
+            "n": 14,
+            "hits": 14,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.7847,
+              1.0
+            ],
+            "mrr": 0.9523809523809524
+          }
+        },
+        "rrf": {
+          "coloquial": {
+            "n": 16,
+            "hits": 13,
+            "hit_rate": 0.8125,
+            "hit_rate_ci95": [
+              0.5699,
+              0.9341
+            ],
+            "mrr": 0.5572916666666666
+          },
+          "lei": {
+            "n": 14,
+            "hits": 14,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.7847,
+              1.0
+            ],
+            "mrr": 0.9166666666666667
+          }
+        },
+        "hybrid": {
+          "coloquial": {
+            "n": 16,
+            "hits": 9,
+            "hit_rate": 0.5625,
+            "hit_rate_ci95": [
+              0.3318,
+              0.769
+            ],
+            "mrr": 0.4166666666666667
+          },
+          "lei": {
+            "n": 14,
+            "hits": 14,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.7847,
+              1.0
+            ],
+            "mrr": 0.9523809523809524
+          }
+        },
+        "hybrid_rerank": {
+          "coloquial": {
+            "n": 16,
+            "hits": 9,
+            "hit_rate": 0.5625,
+            "hit_rate_ci95": [
+              0.3318,
+              0.769
+            ],
+            "mrr": 0.29375
+          },
+          "lei": {
+            "n": 14,
+            "hits": 14,
+            "hit_rate": 1.0,
+            "hit_rate_ci95": [
+              0.7847,
+              1.0
+            ],
+            "mrr": 0.9107142857142857
+          }
+        }
+      },
+      "paired_vs_default": {
+        "vector": {
+          "n": 30,
+          "only_a": 5,
+          "only_b": 0,
+          "only_a_ids": [
+            "n05",
+            "n18",
+            "n23",
+            "n24",
+            "n29"
+          ],
+          "only_b_ids": [],
+          "p_value_mcnemar": 0.0625
+        },
+        "lexical": {
+          "n": 30,
+          "only_a": 6,
+          "only_b": 1,
+          "only_a_ids": [
+            "n04",
+            "n09",
+            "n10",
+            "n21",
+            "n25",
+            "n26"
+          ],
+          "only_b_ids": [
+            "n02"
+          ],
+          "p_value_mcnemar": 0.125
+        },
+        "hybrid": {
+          "n": 30,
+          "only_a": 4,
+          "only_b": 0,
+          "only_a_ids": [
+            "n04",
+            "n09",
+            "n21",
+            "n26"
+          ],
+          "only_b_ids": [],
+          "p_value_mcnemar": 0.125
+        },
+        "hybrid_rerank": {
+          "n": 30,
+          "only_a": 6,
+          "only_b": 2,
+          "only_a_ids": [
+            "n04",
+            "n09",
+            "n10",
+            "n21",
+            "n25",
+            "n26"
+          ],
+          "only_b_ids": [
+            "n02",
+            "n06"
+          ],
+          "p_value_mcnemar": 0.2891
+        }
+      },
+      "rank_distribution": {
+        "first": 18,
+        "second_to_k": 9,
+        "miss": 3
+      },
+      "errors": {
+        "mode": "rrf",
+        "n": 3,
+        "by_type": {
+          "norma_certa_artigo_errado": 3
+        },
+        "missed_by_all_modes": 1,
+        "items": [
+          {
+            "id": "n02",
+            "law": "LGPD",
+            "question": "Se eu guardo os contatos dos meus amigos no celular só para uso pessoal, a lei de proteção de dados vale para mim?",
+            "expected": [
+              "lgpd-art-4"
+            ],
+            "retrieved": [
+              "lgpd-art-26",
+              "mci-art-7",
+              "lgpd-art-27",
+              "lgpd-art-11",
+              "lgpd-art-33"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "n06",
+            "law": "LGPD",
+            "question": "Posso ser prejudicado por ter pedido para ver os meus dados?",
+            "expected": [
+              "lgpd-art-21"
+            ],
+            "retrieved": [
+              "lgpd-art-19",
+              "lgpd-art-5",
+              "lgpd-art-4",
+              "lgpd-art-44",
+              "cdc-art-13"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": false
+          },
+          {
+            "id": "n12",
+            "law": "LGPD",
+            "question": "Quanto tempo depois de publicada a lei de proteção de dados passou a valer?",
+            "expected": [
+              "lgpd-art-65"
+            ],
+            "retrieved": [
+              "lgpd-art-34",
+              "cdc-art-69",
+              "lgpd-art-7",
+              "cdc-art-72",
+              "mci-art-11"
+            ],
+            "type": "norma_certa_artigo_errado",
+            "missed_by_all_modes": true
+          }
+        ]
+      }
+    }
+  },
+  "refusal": {
+    "mode": "rrf",
+    "threshold": 0.36,
+    "n_out_of_corpus": 20,
+    "refusal_rate_out_of_corpus": 0.55,
+    "n_juridica_fora": 10,
+    "refusal_rate_juridica_fora": 0.1,
+    "n_sem_relacao": 10,
+    "refusal_rate_sem_relacao": 1.0,
+    "false_refusal_rate_original": 0.0,
+    "false_refusal_rate_parafraseado": 0.0,
+    "false_refusal_rate_novas": 0.0
+  },
+  "cost": {
+    "billed": null,
+    "paid_llm_calls": 0,
+    "prompt_chars_total": 2025362,
+    "completion_chars_total": 365564,
+    "note": "Nenhum valor foi lido de fatura. Os totais medem o texto do prompt e da resposta."
+  }
+}

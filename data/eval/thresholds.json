@@ -1,16 +1,19 @@
 {
   "k": 5,
-  "note": "Pisos medidos com embeddings locais (MiniLM multilíngue) e LLM mock. Cada piso fica cerca de quatro perguntas abaixo da execução de referência em reports/eval_latest.json: acusa regressão sem quebrar por variação mínima.",
+  "note": "Pisos medidos com embeddings locais (MiniLM multilíngue) e LLM mock. Cada piso fica de três a quatro perguntas abaixo da execução de referência (reports/eval_latest.json no Postgres e reports/eval_mock.json em memória): acusa regressão sem quebrar por variação mínima.",
   "gates": [
     {"dataset": "original", "mode": "rrf", "min_hit_rate": 0.86, "min_mrr": 0.72},
     {"dataset": "original", "mode": "vector", "min_hit_rate": 0.64},
     {"dataset": "original", "mode": "lexical", "min_hit_rate": 0.82},
     {"dataset": "parafraseado", "mode": "rrf", "min_hit_rate": 0.56},
-    {"dataset": "parafraseado", "mode": "vector", "min_hit_rate": 0.50}
+    {"dataset": "parafraseado", "mode": "vector", "min_hit_rate": 0.50},
+    {"dataset": "novas", "mode": "rrf", "min_hit_rate": 0.80, "min_mrr": 0.62},
+    {"dataset": "novas", "mode": "vector", "min_hit_rate": 0.63}
   ],
   "refusal": {
     "min_refusal_rate_sem_relacao": 0.9,
     "max_false_refusal_rate_original": 0.02,
-    "max_false_refusal_rate_parafraseado": 0.04
+    "max_false_refusal_rate_parafraseado": 0.04,
+    "max_false_refusal_rate_novas": 0.04
   }
 }

@@ -1,15 +1,23 @@
 # RAG Avaliado
 
 [![CI](https://github.com/lucasrmagalhaes/rag-avaliado/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasrmagalhaes/rag-avaliado/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
+[![Hit@5 original](https://img.shields.io/badge/Hit%405_original-0.940-brightgreen.svg)](reports/eval_mock.md)
+[![Hit@5 parafraseado](https://img.shields.io/badge/Hit%405_parafraseado-0.640-yellow.svg)](reports/eval_mock.md)
+[![Hit@5 artigos novos](https://img.shields.io/badge/Hit%405_artigos_novos-0.900-brightgreen.svg)](reports/eval_mock.md)
+[![Recusa fora do corpus](https://img.shields.io/badge/recusa_sem_rela%C3%A7%C3%A3o-10%2F10-brightgreen.svg)](reports/eval_mock.md)
+
+**Português** · [English](README.en.md)
 
 API de perguntas e respostas sobre cinco normas brasileiras. Cada resposta aponta o artigo de onde saiu, pergunta fora do assunto é recusada, e a qualidade da busca é medida a cada pull request, sem chave de API.
 
 O que este repositório mostra:
 
 - **Busca híbrida em Postgres**: pgvector (HNSW) e BM25, fundidos por Reciprocal Rank Fusion.
-- **Avaliação reproduzível**: 100 perguntas com gabarito, cinco modos de busca comparados, intervalo de confiança e pisos de qualidade que quebram o CI.
+- **Avaliação reproduzível**: 130 perguntas com gabarito em três conjuntos, cinco modos de busca comparados, intervalos de confiança, teste pareado entre modos, fatias por norma e pisos de qualidade que quebram o CI. O relatório versionado se regenera sem banco e sem chave, e o CI confere que ele se reproduz.
 - **Números que contam contra o próprio projeto**: o conjunto parafraseado derruba o acerto de 0,94 para 0,64, e a tabela está aqui.
-- **Roda em dois comandos**, sem Docker, sem banco e sem chave.
+- **Roda em dois comandos**, sem Docker, sem banco e sem chave. `make demo` sobe a API, faz duas perguntas, confere as respostas e derruba a API.
 
 > O corpus é a **publicação original** das normas na Câmara dos Deputados, não o texto consolidado vigente. A CLT aqui é a de 1943: o adicional de hora suplementar nela é de 20%. Não use o projeto como consulta jurídica.
 
@@ -25,6 +33,14 @@ O que este repositório mostra:
 ## Rodar em dois comandos
 
 Precisa de Python 3.11 ou mais novo. O primeiro uso baixa o modelo de embeddings (cerca de 240 MB).
+
+Demonstração em um comando (sobe a API em memória com o LLM mock, faz uma pergunta do corpus e uma de fora, confere o resultado e derruba a API):
+
+```bash
+make install && make demo        # ou: .venv/bin/python scripts/demo.py
+```
+
+Ou, passo a passo:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -129,27 +145,29 @@ app/
   chunking.py    um artigo vira um ou mais trechos de até 550 caracteres
 scripts/
   ingest.py      corpus -> embeddings -> Postgres
-  evaluate.py    avaliação completa e pisos de qualidade
+  evaluate.py    avaliação completa, fatias, teste pareado, erros e pisos de qualidade
+  compare_reports.py  confere se uma execução reproduz o relatório versionado
+  demo.py        demonstração e smoke test: sobe a API (ou usa --url), pergunta e confere
   sweep_prior.py sensibilidade da busca híbrida ao prior léxico
 data/
   corpus/        as cinco normas em Markdown, com a URL oficial no frontmatter
   eval/          perguntas, paráfrases, perguntas fora do corpus e pisos
-reports/         relatório da última avaliação versionada
-tests/           TESTCOUNT testes, sem rede e sem chave
+reports/         relatórios versionados: Postgres (eval_latest) e memória (eval_mock), em JSON e Markdown
+tests/           157 testes, sem rede e sem chave
 docs/            arquitetura, avaliação, API, operação e auditoria
 ```
 
 ## Avaliação
 
-Execução de 4 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json): Postgres 16.2 com pgvector 0.6.2, embeddings `paraphrase-multilingual-MiniLM-L12-v2`, LLM mock, 451 trechos, k = 5. Nenhuma chamada paga.
+Execução de 24 de dezembro de 2026, gravada em [`reports/eval_latest.json`](reports/eval_latest.json) e resumida em [`reports/eval_latest.md`](reports/eval_latest.md): Postgres 16.2 com pgvector 0.6.2, embeddings `paraphrase-multilingual-MiniLM-L12-v2`, LLM mock, 451 trechos, k = 5. Nenhuma chamada paga.
 
 ```bash
 STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json
 ```
 
-O comando acima repete a avaliação sem banco e dá as mesmas taxas de acerto e de recusa.
+O comando acima repete a avaliação sem banco e dá as mesmas taxas de acerto e de recusa. `make eval-mock` regenera o relatório versionado sem banco ([`reports/eval_mock.md`](reports/eval_mock.md)), que é o de onde saem os badges, e `make eval-check` confere se uma execução nova o reproduz, como o CI faz.
 
-São dois conjuntos de 50 perguntas com gabarito. O **original** usa o vocabulário da lei. O **parafraseado** reescreve as mesmas 50 em linguagem do dia a dia, sem número de artigo. As paráfrases foram escritas de uma vez, antes de qualquer medição.
+São dois conjuntos de 50 perguntas com gabarito, mais um de 30 sobre artigos novos. O **original** usa o vocabulário da lei. O **parafraseado** reescreve as mesmas 50 em linguagem do dia a dia, sem número de artigo. As paráfrases foram escritas de uma vez, antes de qualquer medição.
 
 **Hit@5**: o artigo esperado aparece entre os 5 trechos. **IC 95%**: intervalo de Wilson. **MRR**: 1 dividido pela posição do primeiro trecho do artigo certo.
 
@@ -168,21 +186,33 @@ O que a tabela diz:
 3. **O modo padrão mudou por causa desta medição.** O `hybrid` era o padrão. Ele tem MRR melhor no original e perde no parafraseado, 6 perguntas a 1. A diferença entre os dois é quem ganha o empate do RRF, e isso está medido em [Sensibilidade ao prior léxico](docs/AVALIACAO.md#sensibilidade-ao-prior-léxico).
 4. **Com 50 perguntas, os intervalos se sobrepõem.** A vantagem do `rrf` sobre o `hybrid` é uma indicação, não uma prova, e foi decidida nos mesmos dados em que é reportada.
 
+O terceiro conjunto, **artigos novos**, tem 30 perguntas sobre artigos que não aparecem no gabarito dos outros dois (14 no vocabulário da lei, 16 em linguagem comum). Foi escrito depois da escolha do modo padrão e medido uma vez, sem ajuste:
+
+| Modo | Hit@5 | IC 95% | MRR |
+| --- | ---: | :---: | ---: |
+| `vector` | 0,733 | 0,56 a 0,86 | 0,633 |
+| `lexical` | 0,733 | 0,56 a 0,86 | 0,619 |
+| **`rrf`** (padrão) | **0,900** | 0,74 a 0,97 | **0,725** |
+| `hybrid` | 0,767 | 0,59 a 0,88 | 0,667 |
+| `hybrid_rerank` | 0,767 | 0,59 a 0,88 | 0,582 |
+
+O `rrf` continua à frente em artigos que ninguém olhou ao ajustar o sistema. O estilo pesa de novo: 14 de 14 no vocabulário da lei, 13 de 16 em linguagem comum. No teste pareado (McNemar exato), o `rrf` ganha do `hybrid` por 6 a 1 no parafraseado e por 4 a 0 nos artigos novos, com p = 0,125 em ambos: a mesma direção duas vezes, sem significância a 5% em nenhuma.
+
 Recusa, com limiar de similaridade 0,36:
 
 | Grupo | Perguntas | Recusadas |
 | --- | ---: | ---: |
 | Fora do corpus, sem relação com direito | 10 | 10 |
 | Fora do corpus, jurídicas | 10 | 1 |
-| Dentro do corpus, original e parafraseado | 100 | 0 |
+| Dentro do corpus, os três conjuntos | 130 | 0 |
 
 O limiar barra o que não tem nada a ver e **não** barra pergunta jurídica vizinha: "Qual é a pena para o crime de furto no Código Penal?" passa com similaridade 0,668 e recebe uma resposta tirada dos crimes do CDC.
 
 A resposta em si não está avaliada: com o mock, ela é cópia do contexto, e a fidelidade vale 1,000 por construção.
 
-O CI roda a mesma avaliação e falha se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) cair: há piso para o `rrf` nos dois conjuntos, para o vetor e o BM25 isolados e para a recusa.
+O CI roda a mesma avaliação e falha se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) cair: há piso para o `rrf` nos três conjuntos, para o vetor e o BM25 isolados e para a recusa.
 
-[docs/AVALIACAO.md](docs/AVALIACAO.md) tem a saída completa do script, a cobertura do contexto, os erros pergunta a pergunta, os experimentos que pioraram o resultado e a lista do que esta avaliação não mede.
+[docs/AVALIACAO.md](docs/AVALIACAO.md) tem a saída completa do script, a cobertura do contexto, a comparação pareada entre todos os modos, os erros pergunta a pergunta, os experimentos que pioraram o resultado e a lista do que esta avaliação não mede.
 
 ## Rodar com Postgres
 
@@ -201,7 +231,7 @@ cp .env.example .env             # ajuste DATABASE_URL
 .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 
-O `Dockerfile` e o compose não foram executados nesta revisão, porque a máquina não tinha Docker. Foram revisados à mão. O caminho sem Docker foi executado contra Postgres 16.2.
+`make demo-docker` sobe o compose e roda a demo contra ele. O `Dockerfile` e o compose rodam no CI: o job `docker` constrói a imagem, sobe Postgres e API com `docker compose up --wait` e usa `scripts/demo.py` como smoke test, que exige a citação do CDC Art. 49 e a recusa da pergunta fora do corpus. Ele passou [na execução de 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). A máquina desta revisão não tinha acesso ao Docker, então esse caminho foi verificado só no CI. O caminho sem Docker foi executado localmente contra Postgres 16.2.
 
 As variáveis que mais importam (a lista completa está em [docs/API.md](docs/API.md#configuração)):
 
@@ -232,12 +262,23 @@ Ou `make check`, que roda os três.
 | --- | --- |
 | `ruff check` e `ruff format --check` | sem apontamentos |
 | `mypy` (strict, `app/` e `scripts/`) | sem erros |
-| `pytest` com Postgres | 113 passam, cobertura de 95% |
-| `pytest` sem Postgres | 86 passam, 27 pulados, cobertura de 91% |
+| `pytest` com Postgres | 157 passam, cobertura de 95% |
+| `pytest` sem Postgres | 130 passam, 27 pulados, cobertura de 91% |
+| `scripts/evaluate.py` em memória e no Postgres | todos os pisos atingidos; as duas execuções concordam em todos os acertos |
+| `scripts/demo.py` | passa em memória (local) e contra o compose (CI) |
 
 Os testes não usam rede nem chave: o embedding é um hash determinístico, o LLM é o mock, e os clientes OpenAI e Gemini são exercitados com `httpx.MockTransport`. Os testes que dependem do armazenamento rodam duas vezes, em memória e no Postgres. A versão Postgres é pulada quando `TEST_DATABASE_URL` não responde.
 
-O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) tem dois jobs: `qualidade` (ruff, mypy, testes com cobertura contra `pgvector/pgvector:pg16`) e `avaliacao` (ingestão com o modelo real e `evaluate.py` com os pisos). O workflow foi reescrito nesta revisão e ainda não rodou no GitHub. Os mesmos comandos passaram localmente.
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) não usa segredo nenhum e tem quatro jobs:
+
+| Job | O que faz | Falha quando |
+| --- | --- | --- |
+| `qualidade` | ruff, mypy e testes com cobertura contra `pgvector/pgvector:pg16` | lint, tipo, teste ou cobertura abaixo de 85% |
+| `avaliacao` | ingestão com o modelo real no Postgres e `evaluate.py` | um piso cai, ou o resultado se afasta de `reports/eval_latest.json` |
+| `avaliacao-memoria` | `evaluate.py` sem banco e `compare_reports.py` | um piso cai, ou o resultado não reproduz `reports/eval_mock.json` |
+| `docker` | build da imagem, `docker compose up --wait` e `scripts/demo.py` contra a API | a imagem não sobe, ou a demo não cita o artigo esperado ou não recusa |
+
+Os quatro passaram [na execução de 24 de dezembro de 2026](https://github.com/lucasrmagalhaes/rag-avaliado/actions/runs/51498876761). No job em memória, Hit@5, MRR e cobertura das 15 combinações (três conjuntos, cinco modos) saíram iguais aos do relatório versionado, nas três casas decimais. Os resumos em Markdown da avaliação aparecem no sumário de cada job.
 
 ## Decisões e trade-offs
 
@@ -257,13 +298,13 @@ Cada linha está desenvolvida, com a alternativa descartada, em [docs/ARQUITETUR
 ## Limitações
 
 - **Acerto por artigo, não por trecho.** Para "O que a LGPD considera dado pessoal?", o modo padrão devolve dois trechos do Art. 5º, o que conta como acerto, mas nenhum é o que tem a definição (`lgpd-art-5-p1`). Esse trecho é o primeiro no BM25 e o 42º no vetor, e o RRF com 20 candidatos por lista o deixa de fora. O modo `hybrid` acerta esse caso. A conta está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado).
-- **Conjunto pequeno e de um autor só.** 50 perguntas e 50 paráfrases, com intervalos de mais ou menos 0,13. As paráfrases foram escritas por quem conhece o corpus.
+- **Conjunto pequeno e de um autor só.** 50 perguntas, 50 paráfrases e 30 perguntas sobre artigos novos, com intervalos de mais ou menos 0,12 a 0,15. Todas foram escritas por quem conhece o corpus.
 - **Nenhuma medição com LLM de verdade.** Os clientes OpenAI e Gemini têm teste com transporte simulado, mas nunca foram chamados contra a API nesta revisão.
 - **Recusa otimista, e resposta errada com citação verdadeira.** O limiar foi calibrado nos mesmos dados em que é reportado, e 9 de 10 perguntas jurídicas fora do corpus passam. A pergunta sobre furto recebe uma pena tirada do Art. 66 do CDC.
 - **Corpus desatualizado.** É a publicação original. A LGPD não tem as alterações de 2019, e a CLT é a de 1943.
 - **Langfuse não verificado.** A integração usa a API de ingestão em lote. A versão anterior deste README registrava que o Langfuse Cloud deixou de aceitar essa API em 16/11/2026. Não conferi essa informação nem testei contra um servidor real.
 - **Limite de taxa por processo.** Com mais de uma réplica, cada uma conta sozinha. Atrás de um proxy, o IP visto é o do proxy.
-- **Docker, CI e deploy não executados.** O `Dockerfile`, o compose, o workflow de CI e o de Cloud Run foram revisados à mão. A lista do que rodou e do que não rodou está em [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado).
+- **Deploy não executado, e Docker só no CI.** O workflow de Cloud Run foi revisado à mão e nunca rodou. O Docker foi executado só no CI, e os alvos do `Makefile` foram rodados comando a comando, porque a máquina desta revisão não tinha `make`. A lista do que rodou e do que não rodou está em [docs/OPERACAO.md](docs/OPERACAO.md#o-que-foi-e-o-que-não-foi-executado).
 
 ## Corpus
 
