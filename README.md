@@ -1,15 +1,23 @@
 # RAG Avaliado
 
 [![CI](https://github.com/lucasrmagalhaes/rag-avaliado/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasrmagalhaes/rag-avaliado/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
+[![Hit@5 original](https://img.shields.io/badge/Hit%405_original-0.940-brightgreen.svg)](reports/eval_mock.md)
+[![Hit@5 parafraseado](https://img.shields.io/badge/Hit%405_parafraseado-0.640-yellow.svg)](reports/eval_mock.md)
+[![Hit@5 artigos novos](https://img.shields.io/badge/Hit%405_artigos_novos-0.900-brightgreen.svg)](reports/eval_mock.md)
+[![Recusa fora do corpus](https://img.shields.io/badge/recusa_sem_rela%C3%A7%C3%A3o-10%2F10-brightgreen.svg)](reports/eval_mock.md)
+
+**Português** · [English](README.en.md)
 
 API de perguntas e respostas sobre cinco normas brasileiras. Cada resposta aponta o artigo de onde saiu, pergunta fora do assunto é recusada, e a qualidade da busca é medida a cada pull request, sem chave de API.
 
 O que este repositório mostra:
 
 - **Busca híbrida em Postgres**: pgvector (HNSW) e BM25, fundidos por Reciprocal Rank Fusion.
-- **Avaliação reproduzível**: 100 perguntas com gabarito, cinco modos de busca comparados, intervalo de confiança e pisos de qualidade que quebram o CI.
+- **Avaliação reproduzível**: 130 perguntas com gabarito em três conjuntos, cinco modos de busca comparados, intervalos de confiança, teste pareado entre modos, fatias por norma e pisos de qualidade que quebram o CI. O relatório versionado se regenera sem banco e sem chave, e o CI confere que ele se reproduz.
 - **Números que contam contra o próprio projeto**: o conjunto parafraseado derruba o acerto de 0,94 para 0,64, e a tabela está aqui.
-- **Roda em dois comandos**, sem Docker, sem banco e sem chave.
+- **Roda em dois comandos**, sem Docker, sem banco e sem chave. `make demo` sobe a API, faz duas perguntas, confere as respostas e derruba a API.
 
 > O corpus é a **publicação original** das normas na Câmara dos Deputados, não o texto consolidado vigente. A CLT aqui é a de 1943: o adicional de hora suplementar nela é de 20%. Não use o projeto como consulta jurídica.
 
@@ -25,6 +33,14 @@ O que este repositório mostra:
 ## Rodar em dois comandos
 
 Precisa de Python 3.11 ou mais novo. O primeiro uso baixa o modelo de embeddings (cerca de 240 MB).
+
+Demonstração em um comando (sobe a API em memória com o LLM mock, faz uma pergunta do corpus e uma de fora, confere o resultado e derruba a API):
+
+```bash
+make install && make demo        # ou: .venv/bin/python scripts/demo.py
+```
+
+Ou, passo a passo:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -129,12 +145,14 @@ app/
   chunking.py    um artigo vira um ou mais trechos de até 550 caracteres
 scripts/
   ingest.py      corpus -> embeddings -> Postgres
-  evaluate.py    avaliação completa e pisos de qualidade
+  evaluate.py    avaliação completa, fatias, teste pareado, erros e pisos de qualidade
+  compare_reports.py  confere se uma execução reproduz o relatório versionado
+  demo.py        demonstração e smoke test: sobe a API (ou usa --url), pergunta e confere
   sweep_prior.py sensibilidade da busca híbrida ao prior léxico
 data/
   corpus/        as cinco normas em Markdown, com a URL oficial no frontmatter
   eval/          perguntas, paráfrases, perguntas fora do corpus e pisos
-reports/         relatório da última avaliação versionada
+reports/         relatórios versionados: Postgres (eval_latest) e memória (eval_mock), em JSON e Markdown
 tests/           TESTCOUNT testes, sem rede e sem chave
 docs/            arquitetura, avaliação, API, operação e auditoria
 ```
@@ -147,9 +165,9 @@ Execução de 24 de dezembro de 2026, gravada em [`reports/eval_latest.json`](re
 STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json
 ```
 
-O comando acima repete a avaliação sem banco e dá as mesmas taxas de acerto e de recusa.
+O comando acima repete a avaliação sem banco e dá as mesmas taxas de acerto e de recusa. `make eval-mock` regenera o relatório versionado sem banco ([`reports/eval_mock.md`](reports/eval_mock.md)), que é o de onde saem os badges, e `make eval-check` confere se uma execução nova o reproduz, como o CI faz.
 
-São dois conjuntos de 50 perguntas com gabarito. O **original** usa o vocabulário da lei. O **parafraseado** reescreve as mesmas 50 em linguagem do dia a dia, sem número de artigo. As paráfrases foram escritas de uma vez, antes de qualquer medição.
+São dois conjuntos de 50 perguntas com gabarito, mais um de 30 sobre artigos novos. O **original** usa o vocabulário da lei. O **parafraseado** reescreve as mesmas 50 em linguagem do dia a dia, sem número de artigo. As paráfrases foram escritas de uma vez, antes de qualquer medição.
 
 **Hit@5**: o artigo esperado aparece entre os 5 trechos. **IC 95%**: intervalo de Wilson. **MRR**: 1 dividido pela posição do primeiro trecho do artigo certo.
 
@@ -168,21 +186,33 @@ O que a tabela diz:
 3. **O modo padrão mudou por causa desta medição.** O `hybrid` era o padrão. Ele tem MRR melhor no original e perde no parafraseado, 6 perguntas a 1. A diferença entre os dois é quem ganha o empate do RRF, e isso está medido em [Sensibilidade ao prior léxico](docs/AVALIACAO.md#sensibilidade-ao-prior-léxico).
 4. **Com 50 perguntas, os intervalos se sobrepõem.** A vantagem do `rrf` sobre o `hybrid` é uma indicação, não uma prova, e foi decidida nos mesmos dados em que é reportada.
 
+O terceiro conjunto, **artigos novos**, tem 30 perguntas sobre artigos que não aparecem no gabarito dos outros dois (14 no vocabulário da lei, 16 em linguagem comum). Foi escrito depois da escolha do modo padrão e medido uma vez, sem ajuste:
+
+| Modo | Hit@5 | IC 95% | MRR |
+| --- | ---: | :---: | ---: |
+| `vector` | 0,733 | 0,56 a 0,86 | 0,633 |
+| `lexical` | 0,733 | 0,56 a 0,86 | 0,619 |
+| **`rrf`** (padrão) | **0,900** | 0,74 a 0,97 | **0,725** |
+| `hybrid` | 0,767 | 0,59 a 0,88 | 0,667 |
+| `hybrid_rerank` | 0,767 | 0,59 a 0,88 | 0,582 |
+
+O `rrf` continua à frente em artigos que ninguém olhou ao ajustar o sistema. O estilo pesa de novo: 14 de 14 no vocabulário da lei, 13 de 16 em linguagem comum. No teste pareado (McNemar exato), o `rrf` ganha do `hybrid` por 6 a 1 no parafraseado e por 4 a 0 nos artigos novos, com p = 0,125 em ambos: a mesma direção duas vezes, sem significância a 5% em nenhuma.
+
 Recusa, com limiar de similaridade 0,36:
 
 | Grupo | Perguntas | Recusadas |
 | --- | ---: | ---: |
 | Fora do corpus, sem relação com direito | 10 | 10 |
 | Fora do corpus, jurídicas | 10 | 1 |
-| Dentro do corpus, original e parafraseado | 100 | 0 |
+| Dentro do corpus, os três conjuntos | 130 | 0 |
 
 O limiar barra o que não tem nada a ver e **não** barra pergunta jurídica vizinha: "Qual é a pena para o crime de furto no Código Penal?" passa com similaridade 0,668 e recebe uma resposta tirada dos crimes do CDC.
 
 A resposta em si não está avaliada: com o mock, ela é cópia do contexto, e a fidelidade vale 1,000 por construção.
 
-O CI roda a mesma avaliação e falha se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) cair: há piso para o `rrf` nos dois conjuntos, para o vetor e o BM25 isolados e para a recusa.
+O CI roda a mesma avaliação e falha se algum piso de [`data/eval/thresholds.json`](data/eval/thresholds.json) cair: há piso para o `rrf` nos três conjuntos, para o vetor e o BM25 isolados e para a recusa.
 
-[docs/AVALIACAO.md](docs/AVALIACAO.md) tem a saída completa do script, a cobertura do contexto, os erros pergunta a pergunta, os experimentos que pioraram o resultado e a lista do que esta avaliação não mede.
+[docs/AVALIACAO.md](docs/AVALIACAO.md) tem a saída completa do script, a cobertura do contexto, a comparação pareada entre todos os modos, os erros pergunta a pergunta, os experimentos que pioraram o resultado e a lista do que esta avaliação não mede.
 
 ## Rodar com Postgres
 
@@ -257,7 +287,7 @@ Cada linha está desenvolvida, com a alternativa descartada, em [docs/ARQUITETUR
 ## Limitações
 
 - **Acerto por artigo, não por trecho.** Para "O que a LGPD considera dado pessoal?", o modo padrão devolve dois trechos do Art. 5º, o que conta como acerto, mas nenhum é o que tem a definição (`lgpd-art-5-p1`). Esse trecho é o primeiro no BM25 e o 42º no vetor, e o RRF com 20 candidatos por lista o deixa de fora. O modo `hybrid` acerta esse caso. A conta está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado).
-- **Conjunto pequeno e de um autor só.** 50 perguntas e 50 paráfrases, com intervalos de mais ou menos 0,13. As paráfrases foram escritas por quem conhece o corpus.
+- **Conjunto pequeno e de um autor só.** 50 perguntas, 50 paráfrases e 30 perguntas sobre artigos novos, com intervalos de mais ou menos 0,12 a 0,15. Todas foram escritas por quem conhece o corpus.
 - **Nenhuma medição com LLM de verdade.** Os clientes OpenAI e Gemini têm teste com transporte simulado, mas nunca foram chamados contra a API nesta revisão.
 - **Recusa otimista, e resposta errada com citação verdadeira.** O limiar foi calibrado nos mesmos dados em que é reportado, e 9 de 10 perguntas jurídicas fora do corpus passam. A pergunta sobre furto recebe uma pena tirada do Art. 66 do CDC.
 - **Corpus desatualizado.** É a publicação original. A LGPD não tem as alterações de 2019, e a CLT é a de 1943.

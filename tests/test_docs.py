@@ -14,8 +14,16 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
+README_EN = ROOT / "README.en.md"
 AVALIACAO = ROOT / "docs" / "AVALIACAO.md"
-DOCUMENTS = [README, ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").glob("*.md"))]
+DOCUMENTS = [README, README_EN, ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").glob("*.md"))]
+BADGE_DATASETS = {
+    "original": "original",
+    "parafraseado": "parafraseado",
+    "artigos_novos": "novas",
+    "paraphrased": "parafraseado",
+    "new_articles": "novas",
+}
 MODES = ("vector", "lexical", "rrf", "hybrid", "hybrid_rerank")
 MONTHS = (
     "janeiro",
@@ -178,3 +186,70 @@ def test_code_fences_are_closed_and_mermaid_blocks_declare_a_kind(path):
     for block in re.findall(r"^```mermaid\n(.*?)^```", text, flags=re.M | re.S):
         first = block.strip().splitlines()[0].split(" ")[0]
         assert first in MERMAID_KINDS, f"{path.name}: diagrama começa com {first!r}"
+
+
+@pytest.fixture(scope="module")
+def mock_report() -> dict:
+    return json.loads((ROOT / "reports" / "eval_mock.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("path", [README, README_EN], ids=lambda item: item.name)
+def test_metric_badges_match_the_versioned_mock_report(path, mock_report):
+    """Os badges de métrica são estáticos. Este teste impede que fiquem para trás quando o relatório mudar."""
+
+    text = path.read_text(encoding="utf-8")
+    badges = re.findall(r"img\.shields\.io/badge/Hit%405_([a-z_]+)-([0-9.]+)-", text)
+    assert {BADGE_DATASETS[name] for name, _ in badges} == set(mock_report["datasets"]), badges
+    for name, value in badges:
+        assert value == f"{mock_report['datasets'][BADGE_DATASETS[name]]['modes']['rrf']['hit_rate']:.3f}", name
+    refusal = mock_report["refusal"]
+    refused = round(refusal["refusal_rate_sem_relacao"] * refusal["n_sem_relacao"])
+    assert re.search(rf"img\.shields\.io/badge/[^)]*-{refused}%2F{refusal['n_sem_relacao']}-", text)
+    for badge in ("actions/workflows/ci.yml/badge.svg", "badge/python-3.11%2B", "-MIT-"):
+        assert badge in text, badge
+
+
+def test_both_readmes_link_to_each_other():
+    assert "[English](README.en.md)" in README.read_text(encoding="utf-8").split("## ")[0]
+    assert "[Português](README.md)" in README_EN.read_text(encoding="utf-8").split("## ")[0]
+
+
+def en(value: float, digits: int = 3) -> str:
+    return f"{value:.{digits}f}"
+
+
+def test_english_readme_tables_match_the_report(report):
+    text = README_EN.read_text(encoding="utf-8")
+    block = section(text, "## Evaluation", "What the table says")
+    for mode in MODES:
+        original = report["datasets"]["original"]["modes"][mode]
+        paraphrased = report["datasets"]["parafraseado"]["modes"][mode]
+        expected = []
+        for metrics in (original, paraphrased):
+            low, high = metrics["hit_rate_ci95"]
+            expected += [en(metrics["hit_rate"]), f"{en(low, 2)} to {en(high, 2)}", en(metrics["mrr"])]
+        assert table_row(block, mode)[1:] == expected, mode
+    new = section(text, "The third set", "## Run with Postgres")
+    for mode in MODES:
+        metrics = report["datasets"]["novas"]["modes"][mode]
+        low, high = metrics["hit_rate_ci95"]
+        assert table_row(new, mode)[1:] == [
+            en(metrics["hit_rate"]),
+            f"{en(low, 2)} to {en(high, 2)}",
+            en(metrics["mrr"]),
+        ]
+    refusal = report["refusal"]
+    unrelated = round(refusal["refusal_rate_sem_relacao"] * refusal["n_sem_relacao"])
+    legal = round(refusal["refusal_rate_juridica_fora"] * refusal["n_juridica_fora"])
+    assert f"| Out of corpus, unrelated to law | {refusal['n_sem_relacao']} | {unrelated} |" in text
+    assert f"| Out of corpus, legal questions | {refusal['n_juridica_fora']} | {legal} |" in text
+    generated = datetime.fromisoformat(report["generated_at"])
+    assert generated.strftime("%B ") + str(generated.day) + generated.strftime(", %Y") in text
+    assert f"{report['n_chunks']} chunks" in text
+
+
+def test_portuguese_readme_new_articles_table_matches_the_report(report):
+    block = section(README.read_text(encoding="utf-8"), "O terceiro conjunto", "## Rodar com Postgres")
+    for mode in MODES:
+        metrics = report["datasets"]["novas"]["modes"][mode]
+        assert table_row(block, mode)[1:] == [br(metrics["hit_rate"]), interval(metrics), br(metrics["mrr"])]

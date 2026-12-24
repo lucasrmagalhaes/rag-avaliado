@@ -19,8 +19,9 @@ TEST_DATABASE_URL=postgresql://rag:rag@127.0.0.1:5432/rag_test make test
 
 1. `make check` passa.
 2. Se a mudança toca a busca, o fatiamento ou os embeddings, rode `make eval-local` (ou `make eval` com Postgres) e diga no pull request como os números mudaram.
-3. Não baixe um piso em `data/eval/thresholds.json` para fazer o CI passar. Se o piso precisa mudar, explique o motivo.
-4. Número novo no README só entra se vier de `scripts/evaluate.py`, junto com o `reports/eval_latest.json` da mesma execução.
+3. Se os números mudaram, rode `make eval-mock` e versione `reports/eval_mock.*`. O CI compara uma execução nova com esse relatório e falha se ele ficou para trás. Os badges do README saem dele, e `tests/test_docs.py` confere se batem.
+4. Não baixe um piso em `data/eval/thresholds.json` para fazer o CI passar. Se o piso precisa mudar, explique o motivo.
+5. Número novo no README (e no README.en.md, que é a tradução) só entra se vier de `scripts/evaluate.py`, junto com o relatório da mesma execução.
 
 ## Convenções
 
