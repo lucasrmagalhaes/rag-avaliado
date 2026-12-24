@@ -82,8 +82,8 @@ Campos da resposta:
 | `citacoes[].score` | Pontuação no modo usado. A escala muda por modo: cosseno em `vector`, BM25 em `lexical`, soma de RRF nos demais. Não compare entre modos |
 | `citacoes[].trecho` | Até 500 caracteres do trecho |
 | `citacoes[].fonte` | URL oficial da norma na Câmara dos Deputados |
-| `provedor_llm` | `mock`, `openai`, `gemini` ou `nenhum` (recusa) |
-| `fallback_mock` | Um provedor pago foi pedido sem chave ou sem modelo, e o mock respondeu no lugar |
+| `provedor_llm` | `mock`, `openai`, `gemini`, `anthropic` ou `nenhum` (recusa) |
+| `fallback_mock` | Um provedor pago foi pedido sem chave, e o mock respondeu no lugar. Com chave e sem modelo, a API não sobe |
 | `latencia_ms` | Tempo do grafo, sem a rede até o cliente |
 | `prompt_chars`, `completion_chars` | Tamanho do prompt e da resposta. Com o mock não há contagem de tokens |
 
@@ -235,9 +235,10 @@ Geração:
 
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `mock` | `openai` ou `gemini`. Sem chave ou sem modelo, cai no mock e a resposta marca `fallback_mock` |
-| `OPENAI_API_KEY`, `GEMINI_API_KEY` | vazio | Só no seu `.env`. Nunca no repositório |
-| `OPENAI_MODEL`, `GEMINI_MODEL` | vazio | Obrigatório com provedor pago. Não há modelo padrão: nome de modelo envelhece |
+| `LLM_PROVIDER` | `mock` | `openai`, `gemini` ou `anthropic`. Sem chave, cai no mock e a resposta marca `fallback_mock`. Com chave e sem modelo, a API não sobe |
+| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` | vazio | Só no seu `.env`. Nunca no repositório |
+| `OPENAI_MODEL`, `GEMINI_MODEL`, `ANTHROPIC_MODEL` | vazio | Obrigatório com provedor pago. Não há modelo padrão: nome de modelo envelhece. Para a Anthropic, o recomendado é `claude-sonnet-5-6` |
+| `ANTHROPIC_MAX_TOKENS` | `4096` | Limite de saída da Anthropic, no mínimo `1024`. O thinking adaptativo (sempre ligado nos modelos 5.6, com effort `low`) conta nele |
 | `OPENAI_BASE_URL` | API da OpenAI | Qualquer servidor compatível com `/chat/completions`, inclusive local |
 | `REQUEST_TIMEOUT_SECONDS` | `60` | Tempo limite da chamada ao provedor |
 

@@ -17,6 +17,7 @@ env:
   # Nenhuma etapa usa chave. As variáveis vazias garantem o mock mesmo se o repositório ganhar segredos.
   OPENAI_API_KEY: ""
   GEMINI_API_KEY: ""
+  ANTHROPIC_API_KEY: ""
 
 jobs:
   qualidade:

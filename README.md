@@ -114,7 +114,7 @@ flowchart LR
   retrieve --> bm25[BM25 em memória<br/>ou candidatos do tsvector]
   vetor --> rrf[RRF]
   bm25 --> rrf
-  generate --> llm[LLM: mock, OpenAI ou Gemini]
+  generate --> llm[LLM: mock, OpenAI, Gemini ou Anthropic]
   api -.->|em background| langfuse[Langfuse opcional]
   ci[CI: evaluate.py] -->|pisos de qualidade| grafo
 ```
@@ -140,7 +140,7 @@ app/
   retrieve.py    os cinco modos de busca
   store.py       contrato Store, PostgresStore (pgvector) e MemoryStore
   bm25.py rrf.py rerank.py    peças da busca, sem dependência externa
-  llm.py         mock extrativo, OpenAI e Gemini por HTTP
+  llm.py         mock extrativo, OpenAI, Gemini e Anthropic por HTTP
   metrics.py     hit, MRR, intervalo de Wilson, fidelidade lexical, pisos
   chunking.py    um artigo vira um ou mais trechos de até 550 caracteres
 scripts/
@@ -238,8 +238,8 @@ As variáveis que mais importam (a lista completa está em [docs/API.md](docs/AP
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
 | `STORE_PROVIDER` | `postgres` | `memory` roda sem banco |
-| `LLM_PROVIDER` | `mock` | `openai` ou `gemini`. Sem a chave, cai no mock e a resposta marca `fallback_mock` |
-| `OPENAI_MODEL`, `GEMINI_MODEL` | vazio | Obrigatório com provedor pago. Não há modelo padrão |
+| `LLM_PROVIDER` | `mock` | `openai`, `gemini` ou `anthropic`. Sem a chave, cai no mock e a resposta marca `fallback_mock` |
+| `OPENAI_MODEL`, `GEMINI_MODEL`, `ANTHROPIC_MODEL` | vazio | Obrigatório com provedor pago. Não há modelo padrão. Para a Anthropic, o recomendado é `claude-sonnet-5-6` |
 | `RETRIEVAL_MODE` | `rrf` | Modo quando a requisição não informa |
 | `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` desliga a recusa |
 | `API_KEY` | vazio | Se preenchida, `/perguntar` exige o cabeçalho `X-API-Key` |
@@ -267,7 +267,7 @@ Ou `make check`, que roda os três.
 | `scripts/evaluate.py` em memória e no Postgres | todos os pisos atingidos; as duas execuções concordam em todos os acertos |
 | `scripts/demo.py` | passa em memória (local) e contra o compose (CI) |
 
-Os testes não usam rede nem chave: o embedding é um hash determinístico, o LLM é o mock, e os clientes OpenAI e Gemini são exercitados com `httpx.MockTransport`. Os testes que dependem do armazenamento rodam duas vezes, em memória e no Postgres. A versão Postgres é pulada quando `TEST_DATABASE_URL` não responde.
+Os testes não usam rede nem chave: o embedding é um hash determinístico, o LLM é o mock, e os clientes OpenAI, Gemini e Anthropic são exercitados com `httpx.MockTransport`. Os testes que dependem do armazenamento rodam duas vezes, em memória e no Postgres. A versão Postgres é pulada quando `TEST_DATABASE_URL` não responde.
 
 O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) não usa segredo nenhum e tem quatro jobs:
 
@@ -299,7 +299,7 @@ Cada linha está desenvolvida, com a alternativa descartada, em [docs/ARQUITETUR
 
 - **Acerto por artigo, não por trecho.** Para "O que a LGPD considera dado pessoal?", o modo padrão devolve dois trechos do Art. 5º, o que conta como acerto, mas nenhum é o que tem a definição (`lgpd-art-5-p1`). Esse trecho é o primeiro no BM25 e o 42º no vetor, e o RRF com 20 candidatos por lista o deixa de fora. O modo `hybrid` acerta esse caso. A conta está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado).
 - **Conjunto pequeno e de um autor só.** 50 perguntas, 50 paráfrases e 30 perguntas sobre artigos novos, com intervalos de mais ou menos 0,12 a 0,15. Todas foram escritas por quem conhece o corpus.
-- **Nenhuma medição com LLM de verdade.** Os clientes OpenAI e Gemini têm teste com transporte simulado, mas nunca foram chamados contra a API nesta revisão.
+- **Nenhuma medição com LLM de verdade.** Os clientes OpenAI, Gemini e Anthropic têm teste com transporte simulado, mas nunca foram chamados contra a API nesta revisão.
 - **Recusa otimista, e resposta errada com citação verdadeira.** O limiar foi calibrado nos mesmos dados em que é reportado, e 9 de 10 perguntas jurídicas fora do corpus passam. A pergunta sobre furto recebe uma pena tirada do Art. 66 do CDC.
 - **Corpus desatualizado.** É a publicação original. A LGPD não tem as alterações de 2019, e a CLT é a de 1943.
 - **Langfuse não verificado.** A integração usa a API de ingestão em lote. A versão anterior deste README registrava que o Langfuse Cloud deixou de aceitar essa API em 16/11/2026. Não conferi essa informação nem testei contra um servidor real.

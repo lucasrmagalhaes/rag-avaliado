@@ -116,7 +116,7 @@ flowchart LR
   retrieve --> bm25[In-memory BM25<br/>or tsvector candidates]
   vector --> rrf[RRF]
   bm25 --> rrf
-  generate --> llm[LLM: mock, OpenAI or Gemini]
+  generate --> llm[LLM: mock, OpenAI, Gemini or Anthropic]
   api -.->|in background| langfuse[Optional Langfuse]
   ci[CI: evaluate.py] -->|quality floors| graph
 ```
@@ -142,7 +142,7 @@ app/
   retrieve.py    the five retrieval modes
   store.py       Store contract, PostgresStore (pgvector) and MemoryStore
   bm25.py rrf.py rerank.py    retrieval pieces, no external dependency
-  llm.py         extractive mock, OpenAI and Gemini over HTTP
+  llm.py         extractive mock, OpenAI, Gemini and Anthropic over HTTP
   metrics.py     hit, MRR, Wilson interval, bootstrap, McNemar, lexical faithfulness, floors
   chunking.py    one article becomes one or more chunks of up to 550 characters
 scripts/
@@ -240,8 +240,8 @@ The variables that matter most (the full list is in [docs/API.md](docs/API.md#co
 | Variable | Default | What for |
 | --- | --- | --- |
 | `STORE_PROVIDER` | `postgres` | `memory` runs with no database |
-| `LLM_PROVIDER` | `mock` | `openai` or `gemini`. Without the key, it falls back to the mock and the response sets `fallback_mock` |
-| `OPENAI_MODEL`, `GEMINI_MODEL` | empty | Required with a paid provider. There is no default model |
+| `LLM_PROVIDER` | `mock` | `openai`, `gemini` or `anthropic`. Without the key, it falls back to the mock and the response sets `fallback_mock` |
+| `OPENAI_MODEL`, `GEMINI_MODEL`, `ANTHROPIC_MODEL` | empty | Required with a paid provider. There is no default model. For Anthropic, the recommended value is `claude-sonnet-5-6` |
 | `RETRIEVAL_MODE` | `rrf` | Mode when the request does not set one |
 | `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` turns refusal off |
 | `API_KEY` | empty | If set, `/perguntar` requires the `X-API-Key` header |
@@ -269,7 +269,7 @@ Or `make check`, which runs all three.
 | `scripts/evaluate.py` in memory and on Postgres | all floors met; the two runs agree on every hit |
 | `scripts/demo.py` | passes in memory (locally) and against compose (CI) |
 
-The tests use no network and no key: the embedding is a deterministic hash, the LLM is the mock, and the OpenAI and Gemini clients are exercised with `httpx.MockTransport`. Tests that depend on storage run twice, in memory and on Postgres. The Postgres version is skipped when `TEST_DATABASE_URL` does not respond.
+The tests use no network and no key: the embedding is a deterministic hash, the LLM is the mock, and the OpenAI, Gemini and Anthropic clients are exercised with `httpx.MockTransport`. Tests that depend on storage run twice, in memory and on Postgres. The Postgres version is skipped when `TEST_DATABASE_URL` does not respond.
 
 The workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) uses no secrets and has four jobs:
 
@@ -301,7 +301,7 @@ Each row is developed, with the discarded alternative, in [docs/ARQUITETURA.md](
 
 - **Hit per article, not per chunk.** For "O que a LGPD considera dado pessoal?" (what the LGPD considers personal data), the default mode returns two chunks of Art. 5, which counts as a hit, but neither is the one with the definition (`lgpd-art-5-p1`). That chunk is first in BM25 and 42nd in vector search, and RRF with 20 candidates per list leaves it out. The `hybrid` mode gets this case right. The arithmetic is in [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado) (Portuguese).
 - **Small sets from a single author.** 50 questions, 50 paraphrases and 30 questions about new articles, with intervals of roughly ±0.12 to ±0.15. All of them were written by someone who knows the corpus.
-- **No measurement with a real LLM.** The OpenAI and Gemini clients are tested with a simulated transport, but were never called against the real API in this revision.
+- **No measurement with a real LLM.** The OpenAI, Gemini and Anthropic clients are tested with a simulated transport, but were never called against the real API in this revision.
 - **Optimistic refusal, and wrong answers with real citations.** The threshold was calibrated on the same data it is reported on, and 9 of 10 out-of-corpus legal questions get through. The theft question gets a penalty taken from Art. 66 of the CDC.
 - **Outdated corpus.** It is the original publication. The LGPD lacks the 2019 amendments, and the CLT is the 1943 one.
 - **Langfuse not verified.** The integration uses the batch ingestion API. The previous version of this README recorded that Langfuse Cloud stopped accepting that API on 11/16/2026. I did not check this nor test against a real server.

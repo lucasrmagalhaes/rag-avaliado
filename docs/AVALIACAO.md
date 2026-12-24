@@ -316,6 +316,7 @@ Nenhuma linha desta página usa LLM pago. O relatório registra `paid_llm_calls:
 
 ```bash
 LLM_PROVIDER=gemini GEMINI_API_KEY=... GEMINI_MODEL=... .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_pago.json
+LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... ANTHROPIC_MODEL=claude-sonnet-5-6 .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_pago.json
 ```
 
 Se a chave faltar, o script cai no mock e grava `fallback_mock: true` no relatório, para que uma execução sem chave não seja lida como medição do provedor.

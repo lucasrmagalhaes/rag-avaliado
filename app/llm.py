@@ -1,6 +1,6 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 import httpx
 
@@ -54,6 +54,9 @@ class MockLLM(LanguageModel):
 
 
 class _HTTPModel(LanguageModel):
+    # Dica acrescentada à mensagem de erro por status HTTP. Nunca leva o corpo da resposta.
+    http_error_hints: ClassVar[Mapping[int, str]] = {}
+
     def __init__(self, settings: Settings, client: httpx.Client | None = None):
         self.settings = settings
         # O transporte repete a conexão que falha antes de enviar. Erro HTTP do provedor não é repetido.
@@ -68,7 +71,9 @@ class _HTTPModel(LanguageModel):
         except httpx.HTTPError as exc:
             raise LLMError(f"{self.provider}: falha de rede ({type(exc).__name__})") from None
         if response.status_code >= 400:
-            raise LLMError(f"{self.provider}: o provedor respondeu HTTP {response.status_code}")
+            message = f"{self.provider}: o provedor respondeu HTTP {response.status_code}"
+            hint = self.http_error_hints.get(response.status_code)
+            raise LLMError(f"{message} ({hint})" if hint else message)
         try:
             payload = response.json()
         except ValueError:
@@ -140,16 +145,69 @@ class GeminiLLM(_HTTPModel):
         return self._result(prompt, text, usage.get("promptTokenCount"), usage.get("candidatesTokenCount"))
 
 
+class AnthropicLLM(_HTTPModel):
+    """Messages API da Anthropic, pensada para os modelos Claude 5.6.
+
+    Nesses modelos o thinking adaptativo fica sempre ligado. `disabled`, `between_tools`
+    e `budget_tokens` devolvem 400, e temperature/top_p/top_k também podem devolver,
+    por isso nenhum deles é enviado. O effort `low` basta para uma resposta curta e citada.
+    """
+
+    provider = "anthropic"
+    url = "https://api.anthropic.com/v1/messages"
+    api_version = "2023-06-01"
+    # Modelo anterior ao 5.6 pode recusar `thinking: adaptive` ou `output_config` com 400.
+    # Não há nova tentativa sem esses campos: ela mudaria o comportamento em silêncio.
+    http_error_hints: ClassVar[Mapping[int, str]] = {
+        400: "confira se ANTHROPIC_MODEL aceita thinking adaptativo e output_config.effort; recomendado: claude-sonnet-5-6"
+    }
+
+    def generate(self, question: str, contexts: Sequence[Hit]) -> LLMResult:
+        prompt = build_user_prompt(question, contexts)
+        payload = self._post(
+            self.url,
+            {"x-api-key": self.settings.anthropic_api_key, "anthropic-version": self.api_version},
+            {
+                "model": self.settings.anthropic_model,
+                "max_tokens": self.settings.anthropic_max_tokens,
+                "thinking": {"type": "adaptive"},
+                "output_config": {"effort": "low"},
+                "system": SYSTEM_PROMPT,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+        )
+        content = payload.get("content")
+        # A resposta pode começar com blocos de thinking: o texto é lido pelo tipo do bloco.
+        texts = (
+            [
+                block["text"]
+                for block in content
+                if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str)
+            ]
+            if isinstance(content, list)
+            else []
+        )
+        text = "\n".join(texts).strip()
+        if not text:
+            # Sem texto quando o thinking esgota max_tokens, quando o modelo recusa etc.
+            stop_reason = payload.get("stop_reason")
+            reason = stop_reason if isinstance(stop_reason, str) else "desconhecido"
+            raise LLMError(f"anthropic: resposta sem bloco de texto (stop_reason: {reason})")
+        usage = payload.get("usage") or {}
+        return self._result(prompt, text, usage.get("input_tokens"), usage.get("output_tokens"))
+
+
 def get_llm(settings: Settings, client: httpx.Client | None = None) -> tuple[LanguageModel, bool]:
     """Devolve o modelo e se houve fallback para o mock por falta de chave."""
 
     if settings.llm_provider == "mock":
         return MockLLM(), False
-    key, model, cls = (
-        (settings.openai_api_key, settings.openai_model, OpenAILLM)
-        if settings.llm_provider == "openai"
-        else (settings.gemini_api_key, settings.gemini_model, GeminiLLM)
-    )
+    providers: dict[str, tuple[str, str, type[_HTTPModel]]] = {
+        "openai": (settings.openai_api_key, settings.openai_model, OpenAILLM),
+        "gemini": (settings.gemini_api_key, settings.gemini_model, GeminiLLM),
+        "anthropic": (settings.anthropic_api_key, settings.anthropic_model, AnthropicLLM),
+    }
+    key, model, cls = providers[settings.llm_provider]
     if not key:
         return MockLLM(), True
     if not model:
