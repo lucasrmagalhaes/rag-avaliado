@@ -38,6 +38,8 @@ def make_settings(**overrides: object) -> Settings:
         "openai_model": "",
         "gemini_api_key": "",
         "gemini_model": "",
+        "anthropic_api_key": "",
+        "anthropic_model": "",
         "langfuse_public_key": "",
         "langfuse_secret_key": "",
     }

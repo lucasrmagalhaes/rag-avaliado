@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from app.citations import cited_indices, drop_invalid_markers, strip_markers
-from app.llm import GeminiLLM, LLMError, MockLLM, OpenAILLM, build_user_prompt, get_llm
+from app.llm import AnthropicLLM, GeminiLLM, LLMError, MockLLM, OpenAILLM, build_user_prompt, get_llm
 from tests.conftest import make_settings
 
 CONTEXTS = [
@@ -63,7 +63,7 @@ def test_prompt_numbers_the_contexts():
 
 
 def test_provider_without_key_falls_back_to_mock():
-    for provider in ("openai", "gemini"):
+    for provider in ("openai", "gemini", "anthropic"):
         model, fallback = get_llm(make_settings(llm_provider=provider))
         assert model.provider == "mock"
         assert fallback is True
@@ -75,6 +75,8 @@ def test_provider_with_key_requires_an_explicit_model():
         get_llm(make_settings(llm_provider="gemini", gemini_api_key="chave"))
     with pytest.raises(ValueError, match="OPENAI_MODEL"):
         get_llm(make_settings(llm_provider="openai", openai_api_key="chave"))
+    with pytest.raises(ValueError, match="ANTHROPIC_MODEL"):
+        get_llm(make_settings(llm_provider="anthropic", anthropic_api_key="chave"))
 
 
 def test_provider_name_is_normalized_and_validated():
@@ -181,6 +183,102 @@ def test_openai_response_without_choices_is_an_error():
     model = OpenAILLM(settings, client_with(lambda _request: httpx.Response(200, json={"choices": []})))
     with pytest.raises(LLMError, match="choices"):
         model.generate("Pergunta?", CONTEXTS)
+
+
+def anthropic_settings(**overrides):
+    base = {"llm_provider": "anthropic", "anthropic_api_key": "chave-secreta", "anthropic_model": "claude-sonnet-5-6"}
+    base.update(overrides)
+    return make_settings(**base)
+
+
+def test_anthropic_request_uses_adaptive_thinking_and_low_effort():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["headers"] = request.headers
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "content": [{"type": "text", "text": "Resposta [1]."}],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 150, "output_tokens": 40},
+            },
+        )
+
+    model, fallback = get_llm(anthropic_settings(), client_with(handler))
+    result = model.generate("Pergunta?", CONTEXTS)
+    body = seen["body"]
+    assert fallback is False
+    assert seen["url"] == "https://api.anthropic.com/v1/messages"
+    assert seen["headers"]["x-api-key"] == "chave-secreta"
+    assert seen["headers"]["anthropic-version"] == "2023-06-01"
+    assert "chave-secreta" not in seen["url"]
+    assert body["model"] == "claude-sonnet-5-6"
+    assert body["thinking"] == {"type": "adaptive"}
+    assert body["output_config"] == {"effort": "low"}
+    assert body["max_tokens"] >= 2048
+    assert body["system"].startswith("Você responde perguntas sobre normas brasileiras")
+    assert body["messages"] == [{"role": "user", "content": build_user_prompt("Pergunta?", CONTEXTS)}]
+    for forbidden in ("temperature", "top_p", "top_k", "budget_tokens", "tool_choice"):
+        assert forbidden not in body
+    assert "disabled" not in json.dumps(body)
+    assert "between_tools" not in json.dumps(body)
+    assert (result.text, result.provider, result.prompt_tokens, result.completion_tokens) == (
+        "Resposta [1].",
+        "anthropic",
+        150,
+        40,
+    )
+
+
+def test_anthropic_reads_text_blocks_after_thinking():
+    response = httpx.Response(
+        200,
+        json={
+            "content": [
+                {"type": "thinking", "thinking": "O trecho 2 define consumidor.", "signature": "sig"},
+                {"type": "redacted_thinking", "data": "xyz"},
+                {"type": "text", "text": " Consumidor é quem adquire como destinatário final [2]. "},
+            ],
+            "stop_reason": "end_turn",
+            "usage": {"input_tokens": 10, "output_tokens": 30},
+        },
+    )
+    result = AnthropicLLM(anthropic_settings(), client_with(lambda _request: response)).generate("Pergunta?", CONTEXTS)
+    assert result.text == "Consumidor é quem adquire como destinatário final [2]."
+    assert "trecho 2 define" not in result.text
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ({"content": [{"type": "thinking", "thinking": "..."}], "stop_reason": "max_tokens"}, "max_tokens"),
+        ({"content": [], "stop_reason": "refusal"}, "refusal"),
+        ({"content": [{"type": "text", "text": "   "}], "stop_reason": "end_turn"}, "end_turn"),
+        ({"type": "message"}, "desconhecido"),
+    ],
+)
+def test_anthropic_response_without_text_is_an_error(payload, expected):
+    model = AnthropicLLM(anthropic_settings(), client_with(lambda _request: httpx.Response(200, json=payload)))
+    with pytest.raises(LLMError, match="sem bloco de texto") as raised:
+        model.generate("Pergunta?", CONTEXTS)
+    assert expected in str(raised.value)
+
+
+@pytest.mark.parametrize("status", [400, 401, 429, 529])
+def test_anthropic_http_error_never_carries_the_key(status):
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"type": "error", "error": {"message": "chave chave-secreta inválida"}})
+
+    model = AnthropicLLM(anthropic_settings(), client_with(handler))
+    with pytest.raises(LLMError) as raised:
+        model.generate("Pergunta?", CONTEXTS)
+    assert str(raised.value) == f"anthropic: o provedor respondeu HTTP {status}"
+    assert "chave-secreta" not in str(raised.value)
+    assert "api.anthropic.com" not in str(raised.value)
+    assert raised.value.__cause__ is None
 
 
 def test_citation_markers():

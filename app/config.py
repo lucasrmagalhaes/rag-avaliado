@@ -20,12 +20,17 @@ class Settings(BaseSettings):
 
     # Geração. Os modelos não têm padrão: nome de modelo envelhece, e um padrão
     # desligado pelo provedor só aparece como erro em produção.
-    llm_provider: Literal["mock", "openai", "gemini"] = "mock"
+    llm_provider: Literal["mock", "openai", "gemini", "anthropic"] = "mock"
     openai_api_key: str = ""
     openai_model: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     gemini_api_key: str = ""
     gemini_model: str = ""
+    anthropic_api_key: str = ""
+    anthropic_model: str = ""
+    # O thinking adaptativo dos modelos Claude 5.6 conta dentro de max_tokens.
+    # O limite folgado evita que o raciocínio consuma a resposta inteira.
+    anthropic_max_tokens: int = 4096
     request_timeout_seconds: float = 60.0
 
     # Embeddings
