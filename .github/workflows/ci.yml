@@ -104,7 +104,7 @@ jobs:
         run: cat reports/tmp/eval_ci.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Relatório como artefato
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: avaliacao
           path: reports/tmp/
@@ -140,7 +140,7 @@ jobs:
         run: cat reports/tmp/eval_mock.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Relatório como artefato
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: avaliacao-memoria
           path: reports/tmp/
