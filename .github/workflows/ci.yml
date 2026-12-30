@@ -87,7 +87,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           # O fastembed grava o modelo em $TMPDIR/fastembed_cache.
           path: /tmp/fastembed_cache
@@ -126,7 +126,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: /tmp/fastembed_cache
           key: fastembed-paraphrase-multilingual-MiniLM-L12-v2
