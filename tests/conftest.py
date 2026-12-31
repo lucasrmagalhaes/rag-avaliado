@@ -30,6 +30,8 @@ def make_settings(**overrides: object) -> Settings:
         "embedding_provider": "hash",
         "retrieval_mode": "rrf",
         "refusal_min_similarity": 0.0,
+        # A margem de tema foi medida com o modelo real; com o embedding de hash ela não significa nada.
+        "refusal_by_topic": False,
         "rate_limit_per_minute": 0,
         "api_key": "",
         # Chaves e modelos vazios de propósito: uma GEMINI_API_KEY exportada no

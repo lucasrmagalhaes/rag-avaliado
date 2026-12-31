@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     # pergunta é tratada como fora do corpus. 0 desliga. O valor foi calibrado
     # para o modelo de embeddings padrão (ver README, seção de recusa).
     refusal_min_similarity: float = 0.36
+    # Segunda regra: recusa também a pergunta mais perto de um tema de outra lei
+    # (data/refusal_topics.json) do que do corpus. A margem saiu de
+    # scripts/tune_refusal.py, que só lê o conjunto de ajuste.
+    refusal_by_topic: bool = True
+    refusal_min_topic_margin: float = -0.12
 
     # Proteção da API
     api_key: str = ""

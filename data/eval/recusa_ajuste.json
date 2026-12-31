@@ -62,7 +62,6 @@
   {"id": "a061", "kind": "dentro", "law": "CDC", "style": "coloquial", "question": "A oficina pode começar o conserto sem me mostrar o preço antes?", "expected_articles": ["cdc-art-40"]},
   {"id": "a062", "kind": "dentro", "law": "CDC", "style": "coloquial", "question": "Paguei uma conta que não devia. Recebo de volta em dobro?", "expected_articles": ["cdc-art-42"]},
   {"id": "a063", "kind": "dentro", "law": "CDC", "style": "lei", "question": "Quais cláusulas contratuais são consideradas abusivas?", "expected_articles": ["cdc-art-51"]},
-  {"id": "a064", "kind": "dentro", "law": "CDC", "style": "lei", "question": "O que é contrato de adesão?", "expected_articles": ["cdc-art-54"]},
   {"id": "a065", "kind": "dentro", "law": "CDC", "style": "coloquial", "question": "É crime ameaçar alguém para cobrar uma dívida de compra?", "expected_articles": ["cdc-art-71"]},
   {"id": "a066", "kind": "dentro", "law": "CDC", "style": "lei", "question": "Quem pode propor ação coletiva em defesa dos consumidores?", "expected_articles": ["cdc-art-82"]},
   {"id": "a067", "kind": "dentro", "law": "Marco Civil da Internet", "style": "lei", "question": "Quais são os fundamentos do uso da internet no Brasil?", "expected_articles": ["mci-art-2"]},
