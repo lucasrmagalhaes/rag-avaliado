@@ -29,6 +29,9 @@ class PerguntaOut(BaseModel):
     resposta: str
     recusada: bool = Field(description="A pergunta foi tratada como fora do corpus e nenhum modelo foi chamado.")
     similaridade_maxima: float | None = Field(description="Cosseno do melhor trecho vetorial. Base da recusa.")
+    margem_tema: float | None = Field(
+        description="Proximidade do corpus menos a do tema de outra lei mais parecido. Negativa: mais perto de fora."
+    )
     citacoes: list[Citacao]
     provedor_llm: str
     fallback_mock: bool

@@ -127,12 +127,14 @@ def perguntar(body: PerguntaIn, runtime: RuntimeDep, background: BackgroundTasks
     # O trace sai depois da resposta, para o Langfuse não entrar na latência.
     background.add_task(trace_question, runtime.settings, body.pergunta, mode, answer, contexts, provider)
     similarity = state.get("top_similarity")
+    margin = state.get("topic_margin")
     # Uma linha por pergunta, sem o texto dela: dá para acompanhar recusa e latência sem guardar o que o usuário escreveu.
     logger.info(
-        "pergunta modo=%s recusada=%s similaridade=%s trechos=%d citados=%d provedor=%s latencia_ms=%.1f",
+        "pergunta modo=%s recusada=%s similaridade=%s margem_tema=%s trechos=%d citados=%d provedor=%s latencia_ms=%.1f",
         mode,
         refused,
         "-" if similarity is None else f"{similarity:.3f}",
+        "-" if margin is None else f"{margin:.3f}",
         len(contexts),
         len(cited),
         provider,
@@ -144,6 +146,7 @@ def perguntar(body: PerguntaIn, runtime: RuntimeDep, background: BackgroundTasks
         resposta=answer,
         recusada=refused,
         similaridade_maxima=None if similarity is None else round(float(similarity), 4),
+        margem_tema=None if margin is None else round(float(margin), 4),
         citacoes=[
             Citacao(
                 indice=index,

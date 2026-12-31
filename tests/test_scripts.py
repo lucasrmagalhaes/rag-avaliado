@@ -48,7 +48,7 @@ def test_evaluate_writes_report_and_rows(memory_runtime, tmp_path, monkeypatch, 
     assert report["datasets"]["novas"]["n_questions"] == 30
     assert "false_refusal_rate_novas" in report["refusal"]
     rows = [json.loads(line) for line in (tmp_path / "eval_rows.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert len(rows) == (2 * 50 + 30) * len(evaluate.MODES) + 20
+    assert len(rows) == (2 * 50 + 30) * len(evaluate.MODES) + 20 + 110
     assert "hit@5" in capsys.readouterr().out
 
 

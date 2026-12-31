@@ -164,18 +164,24 @@ def evaluate_refusal(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Recusa: quanto do que está fora do corpus é recusado, e quanto do que está dentro é recusado por engano."""
 
-    outside = load_json(EVAL_DIR / "out_of_corpus.json")
-    rows = []
-    for item in outside:
-        state = runtime.graph.invoke({"question": item["question"], "mode": mode})
-        rows.append(
-            {
-                "id": item["id"],
-                "kind": item["kind"],
-                "refused": bool(state.get("refused")),
-                "top_similarity": state.get("top_similarity"),
-            }
-        )
+    def ask(path: Path) -> list[dict[str, Any]]:
+        answered = []
+        for item in load_json(path):
+            state = runtime.graph.invoke({"question": item["question"], "mode": mode})
+            answered.append(
+                {
+                    "id": item["id"],
+                    "kind": item["kind"],
+                    "refused": bool(state.get("refused")),
+                    "top_similarity": state.get("top_similarity"),
+                    "topic_margin": state.get("topic_margin"),
+                }
+            )
+        return answered
+
+    rows = ask(EVAL_DIR / "out_of_corpus.json")
+    # Conjunto separado do de ajuste (recusa_ajuste.json), que só scripts/tune_refusal.py lê.
+    test_rows = ask(EVAL_DIR / "recusa_teste.json")
 
     def rate(group: list[dict[str, Any]]) -> float:
         return sum(1 for row in group if row["refused"]) / len(group) if group else 0.0
@@ -183,6 +189,7 @@ def evaluate_refusal(
     summary: dict[str, Any] = {
         "mode": mode,
         "threshold": runtime.settings.refusal_min_similarity,
+        "topic_margin": runtime.settings.refusal_min_topic_margin if runtime.settings.refusal_by_topic else None,
         "n_out_of_corpus": len(rows),
         "refusal_rate_out_of_corpus": rate(rows),
     }
@@ -192,7 +199,12 @@ def evaluate_refusal(
         summary[f"refusal_rate_{kind}"] = rate(group)
     for name, modes in per_dataset.items():
         summary[f"false_refusal_rate_{name}"] = rate(modes[mode])
-    return summary, rows
+    for kind in ("sem_relacao", "juridica_fora", "dentro"):
+        group = [row for row in test_rows if row["kind"] == kind]
+        prefix = "false_refusal_rate" if kind == "dentro" else "refusal_rate"
+        summary[f"n_teste_{kind}"] = len(group)
+        summary[f"{prefix}_teste_{kind}"] = rate(group)
+    return summary, rows + [{**row, "kind": f"teste_{row['kind']}"} for row in test_rows]
 
 
 def print_table(name: str, modes: dict[str, dict[str, Any]], k: int) -> None:
@@ -352,7 +364,9 @@ def render_markdown(report: dict[str, Any], thresholds: dict[str, Any]) -> str:
     refusal = report["refusal"]
     lines += [
         "",
-        f"## Recusa (limiar de similaridade {br(refusal['threshold'], 2)}, modo `{refusal['mode']}`)",
+        f"## Recusa (limiar de similaridade {br(refusal['threshold'], 2)}, "
+        f"margem de tema {'desligada' if refusal['topic_margin'] is None else br(refusal['topic_margin'], 2)}, "
+        f"modo `{refusal['mode']}`)",
         "",
         "| Grupo | Perguntas | Taxa de recusa |",
         "| --- | ---: | ---: |",
@@ -367,7 +381,17 @@ def render_markdown(report: dict[str, Any], thresholds: dict[str, Any]) -> str:
             lines.append(
                 f"| dentro do corpus: {name} (recusa indevida) | {dataset['n_questions']} | {br(refusal[key])} |"
             )
-    lines += ["", f"_{report['judge_note']}_", ""]
+    lines.append(
+        f"| dentro do corpus: teste_dentro (recusa indevida) | {refusal['n_teste_dentro']} | "
+        f"{br(refusal['false_refusal_rate_teste_dentro'])} |"
+    )
+    lines += [
+        "",
+        "Os grupos `teste_` vêm de `data/eval/recusa_teste.json`, separado das perguntas usadas para escolher a margem.",
+        "",
+        f"_{report['judge_note']}_",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -439,6 +463,8 @@ def main() -> None:
             "rrf_k": runtime.settings.rrf_k,
             "lexical_prior_alpha": runtime.settings.lexical_prior_alpha,
             "refusal_min_similarity": runtime.settings.refusal_min_similarity,
+            "refusal_by_topic": runtime.settings.refusal_by_topic,
+            "refusal_min_topic_margin": runtime.settings.refusal_min_topic_margin,
             "chunk_max_chars": runtime.settings.chunk_max_chars,
         },
         "datasets": datasets_report,

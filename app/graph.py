@@ -7,6 +7,7 @@ from app.config import Settings
 from app.embeddings import EmbeddingModel
 from app.llm import LanguageModel
 from app.retrieve import search
+from app.scope import TopicScope
 from app.store import Store
 from app.types import Hit
 
@@ -21,6 +22,7 @@ class RAGState(TypedDict, total=False):
     mode: str
     contexts: list[Hit]
     top_similarity: float | None
+    topic_margin: float | None
     refused: bool
     answer: str
     cited: list[int]
@@ -36,12 +38,17 @@ def compile_graph(store: Store, embedder: EmbeddingModel, llm: LanguageModel, se
     """Monta o grafo da resposta.
 
     retrieve -> generate -> check_citations
-             \\-> refuse (melhor similaridade vetorial abaixo do limiar, ou nada recuperado)
+             \\-> refuse (similaridade abaixo do limiar, tema de fora do corpus, ou nada recuperado)
     """
+
+    scope = TopicScope(embedder) if settings.refusal_min_similarity > 0 and settings.refusal_by_topic else None
 
     def retrieve_node(state: RAGState) -> RAGState:
         result = search(store, embedder, state["question"], state["mode"], settings)
-        return {"contexts": result.hits, "top_similarity": result.top_similarity}
+        margin = None
+        if scope is not None and result.query_vector is not None and result.top_similarity is not None:
+            margin = scope.margin(result.query_vector, result.top_similarity)
+        return {"contexts": result.hits, "top_similarity": result.top_similarity, "topic_margin": margin}
 
     def route_after_retrieve(state: RAGState) -> Literal["generate", "refuse"]:
         if not state.get("contexts"):
@@ -49,6 +56,9 @@ def compile_graph(store: Store, embedder: EmbeddingModel, llm: LanguageModel, se
         similarity = state.get("top_similarity")
         threshold = settings.refusal_min_similarity
         if threshold > 0 and similarity is not None and similarity < threshold:
+            return "refuse"
+        margin = state.get("topic_margin")
+        if margin is not None and margin < settings.refusal_min_topic_margin:
             return "refuse"
         return "generate"
 

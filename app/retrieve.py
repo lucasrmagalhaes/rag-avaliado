@@ -18,6 +18,8 @@ class SearchResult:
     # recusar pergunta fora do corpus. None quando a recusa está desligada e o
     # modo não fez busca vetorial.
     top_similarity: float | None
+    # Embedding da pergunta, para a recusa por tema. None quando o modo não precisou dele.
+    query_vector: list[float] | None = None
 
 
 def search(store: Store, embedder: EmbeddingModel, query: str, mode: str, settings: Settings) -> SearchResult:
@@ -36,16 +38,16 @@ def search(store: Store, embedder: EmbeddingModel, query: str, mode: str, settin
     refusal_on = settings.refusal_min_similarity > 0
 
     if mode == "lexical":
-        top_similarity = None
-        if refusal_on:
-            best = store.vector_search(embedder.embed_query(query), 1)
-            top_similarity = best[0]["score"] if best else None
-        return SearchResult(store.lexical_search(query, k), top_similarity)
+        if not refusal_on:
+            return SearchResult(store.lexical_search(query, k), None)
+        query_vector = embedder.embed_query(query)
+        best = store.vector_search(query_vector, 1)
+        return SearchResult(store.lexical_search(query, k), best[0]["score"] if best else None, query_vector)
 
     query_vector = embedder.embed_query(query)
     if mode == "vector":
         hits = store.vector_search(query_vector, k)
-        return SearchResult(hits, hits[0]["score"] if hits else None)
+        return SearchResult(hits, hits[0]["score"] if hits else None, query_vector)
 
     pool = max(settings.candidate_k, k)
     vector_hits = store.vector_search(query_vector, pool)
@@ -72,7 +74,7 @@ def search(store: Store, embedder: EmbeddingModel, query: str, mode: str, settin
     fused = fused[:pool]
     if mode == "hybrid_rerank" and settings.reranker_provider != "none":
         fused = rerank(query, fused)
-    return SearchResult(fused[:k], top_similarity)
+    return SearchResult(fused[:k], top_similarity, query_vector)
 
 
 def apply_lexical_prior(fused: list[Hit], lexical_hits: list[Hit], alpha: float) -> list[Hit]:
