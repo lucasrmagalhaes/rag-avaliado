@@ -42,6 +42,7 @@ curl -s http://127.0.0.1:8000/perguntar \
   "resposta": "Na provisão de conexão, onerosa ou gratuita, é vedado guardar os registros de acesso a aplicações de internet. [1] Na provisão de conexão à internet, cabe ao administrador de sistema autônomo respectivo o dever de manter os registros de conexão, sob sigilo, em ambiente controlado e de segurança, pelo prazo de 1 (um) ano, nos termos do regulamento. [2] VI - informações claras e completas constantes dos contratos de prestação de serviços, ... [3]",
   "recusada": false,
   "similaridade_maxima": 0.7113,
+  "margem_tema": 0.2242,
   "citacoes": [
     {
       "indice": 1,
@@ -77,6 +78,7 @@ Campos da resposta:
 | `resposta` | Texto com marcadores `[n]`. Marcador que aponta para trecho inexistente é removido antes de sair |
 | `recusada` | A pergunta foi tratada como fora do corpus. Nenhum modelo foi chamado |
 | `similaridade_maxima` | Cosseno do melhor trecho vetorial. É o número comparado com `REFUSAL_MIN_SIMILARITY`. `null` só no modo `lexical` com a recusa desligada, quando a busca vetorial não roda |
+| `margem_tema` | Proximidade do corpus menos a do tema de outra lei mais parecido. É o número comparado com `REFUSAL_MIN_TOPIC_MARGIN`. `null` com a recusa por tema desligada |
 | `citacoes[].indice` | O `n` do marcador `[n]` |
 | `citacoes[].usada` | A resposta cita este trecho. Os outros foram recuperados e não citados |
 | `citacoes[].score` | Pontuação no modo usado. A escala muda por modo: cosseno em `vector`, BM25 em `lexical`, soma de RRF nos demais. Não compare entre modos |
@@ -99,6 +101,7 @@ curl -s http://127.0.0.1:8000/perguntar -H 'content-type: application/json' \
   "resposta": "Não encontrei no corpus um trecho que trate dessa pergunta. O corpus cobre a LGPD, o Marco Civil da Internet, o CDC e recortes da Constituição de 1988 e da CLT de 1943.",
   "recusada": true,
   "similaridade_maxima": 0.1071,
+  "margem_tema": -0.0125,
   "citacoes": [],
   "provedor_llm": "nenhum"
 }
@@ -252,9 +255,11 @@ Busca e recusa:
 | `RRF_K` | `60` | Constante do RRF |
 | `LEXICAL_PRIOR_ALPHA` | `0.05` | Peso do prior do BM25 no modo `hybrid` |
 | `BM25_FULL_SCAN_LIMIT` | `5000` | Acima disso, o `tsvector` escolhe os candidatos do BM25 |
-| `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` desliga a recusa. Calibrado para o modelo de embeddings padrão |
+| `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` desliga a recusa, inclusive a por tema. Calibrado para o modelo de embeddings padrão |
+| `REFUSAL_BY_TOPIC` | `true` | Recusa também a pergunta mais perto do tema de outra lei (`data/refusal_topics.json`) |
+| `REFUSAL_MIN_TOPIC_MARGIN` | `-0.12` | Margem dessa regra. `scripts/tune_refusal.py` recalcula com o conjunto de ajuste |
 | `CHUNK_MAX_CHARS` | `550` | Tamanho do trecho. Mudar exige nova ingestão |
-| `EMBEDDING_MODEL`, `EMBEDDING_DIM` | MiniLM multilíngue, `384` | Mudar exige nova ingestão e nova calibração do limiar |
+| `EMBEDDING_MODEL`, `EMBEDDING_DIM` | MiniLM multilíngue, `384` | Mudar exige nova ingestão e nova calibração do limiar e da margem de tema |
 
 Proteção e observabilidade:
 

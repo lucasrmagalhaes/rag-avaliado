@@ -65,6 +65,7 @@ Response from this version (long fields cut with `...`):
   "resposta": "O consumidor pode desistir do contrato, no prazo de 7 dias a contar de sua assinatura ou do ato de recebimento do produto ou serviço, sempre que a contratação de fornecimento de produtos e serviços ocorrer fora do estabelecimento comercial, especialmente por telefone ou a domicílio. [1] Se o consumidor exercitar o direito de arrependimento previsto neste artigo, os valores eventualmente pagos, a qualquer título, durante o prazo de reflexão, serão devolvidos, de imediato, monetariamente atualizados. [1] ou II - por meio de declaração clara e completa, ... [3]",
   "recusada": false,
   "similaridade_maxima": 0.6073,
+  "margem_tema": 0.0595,
   "citacoes": [
     {"indice": 1, "usada": true,  "lei": "CDC",  "artigo": "Art. 49", "chunk_id": "cdc-art-49-p1",  "score": 0.032787, "fonte": "https://www2.camara.leg.br/...", "trecho": "CDC. Art. 49.\nO consumidor pode desistir do contrato, no prazo de 7 dias ..."},
     {"indice": 2, "usada": false, "lei": "CDC",  "artigo": "Art. 18", "chunk_id": "cdc-art-18-p3",  "score": 0.028139, "...": "..."},
@@ -91,6 +92,7 @@ curl -s http://127.0.0.1:8000/perguntar -H 'content-type: application/json' \
   "resposta": "Não encontrei no corpus um trecho que trate dessa pergunta. O corpus cobre a LGPD, o Marco Civil da Internet, o CDC e recortes da Constituição de 1988 e da CLT de 1943.",
   "recusada": true,
   "similaridade_maxima": 0.1071,
+  "margem_tema": -0.0125,
   "citacoes": [],
   "provedor_llm": "nenhum"
 }
@@ -107,7 +109,7 @@ flowchart LR
 
   subgraph graph[LangGraph]
     direction LR
-    retrieve[retrieve] -->|similarity below threshold| refuse[refuse]
+    retrieve[retrieve] -->|far from the corpus or<br/>close to another law| refuse[refuse]
     retrieve -->|otherwise| generate[generate]
     generate --> check[check_citations]
   end
@@ -121,7 +123,7 @@ flowchart LR
   ci[CI: evaluate.py] -->|quality floors| graph
 ```
 
-A question goes through up to four nodes. `retrieve` fetches the top 5 chunks and keeps the cosine of the best one. If it falls below the threshold, `refuse` answers without calling any model. Otherwise, `generate` builds the prompt with numbered chunks, and `check_citations` removes from the answer any `[n]` that points to a chunk that does not exist.
+A question goes through up to four nodes. `retrieve` fetches the top 5 chunks and keeps the cosine of the best one. If it falls below the threshold, or if the question is closer to the topic of another law than to the corpus, `refuse` answers without calling any model. Otherwise, `generate` builds the prompt with numbered chunks, and `check_citations` removes from the answer any `[n]` that points to a chunk that does not exist.
 
 | Retrieval mode | What it does |
 | --- | --- |
@@ -140,6 +142,7 @@ app/
   main.py        API, error handling, key and rate limit
   graph.py       graph: retrieve, refuse, generate, check_citations
   retrieve.py    the five retrieval modes
+  scope.py      refusal by topic: the corpus against other laws
   store.py       Store contract, PostgresStore (pgvector) and MemoryStore
   bm25.py rrf.py rerank.py    retrieval pieces, no external dependency
   llm.py         extractive mock, OpenAI, Gemini and Anthropic over HTTP
@@ -151,17 +154,18 @@ scripts/
   compare_reports.py  checks whether a run reproduces the versioned report
   demo.py        demo and smoke test: starts the API (or uses --url), asks and checks
   sweep_prior.py sensitivity of hybrid search to the lexical prior
+  tune_refusal.py  chooses the refusal margin, using the tuning set only
 data/
   corpus/        the five laws in Markdown, with the official URL in the frontmatter
   eval/          questions, paraphrases, out-of-corpus questions and floors
 reports/         versioned reports: Postgres (eval_latest) and memory (eval_mock), in JSON and Markdown
-tests/           157 tests, no network and no key
+tests/           185 tests, no network and no key
 docs/            architecture, evaluation, API, operations and audit (Portuguese)
 ```
 
 ## Evaluation
 
-Run of December 24, 2026, saved in [`reports/eval_latest.json`](reports/eval_latest.json) and summarized in [`reports/eval_latest.md`](reports/eval_latest.md): Postgres 16.2 with pgvector 0.6.2, `paraphrase-multilingual-MiniLM-L12-v2` embeddings, mock LLM, 451 chunks, k = 5. No paid calls.
+Run of December 31, 2026, saved in [`reports/eval_latest.json`](reports/eval_latest.json) and summarized in [`reports/eval_latest.md`](reports/eval_latest.md): Postgres 16.2 with pgvector 0.6.2, `paraphrase-multilingual-MiniLM-L12-v2` embeddings, mock LLM, 451 chunks, k = 5. No paid calls.
 
 ```bash
 STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --report reports/tmp/eval_memory.json
@@ -200,15 +204,20 @@ The third set, **new articles**, has 30 questions about articles that do not app
 
 `rrf` stays ahead on articles nobody looked at while tuning the system. Style matters again: 14 of 14 in the vocabulary of the law, 13 of 16 in everyday language. In the paired test (exact McNemar), `rrf` beats `hybrid` 6 to 1 on the paraphrased set and 4 to 0 on the new articles, with p = 0.125 on both: the same direction twice, not significant at 5% on either.
 
-Refusal, with a similarity threshold of 0.36:
+Refusal, with a similarity threshold of 0.36 and a topic margin of -0.12. The "Threshold only" column is the previous version, measured on the same questions:
 
-| Group | Questions | Refused |
-| --- | ---: | ---: |
-| Out of corpus, unrelated to law | 10 | 10 |
-| Out of corpus, legal questions | 10 | 1 |
-| In the corpus, all three sets | 130 | 0 |
+| Group | Questions | Refused | Threshold only |
+| --- | ---: | ---: | ---: |
+| Out of corpus, unrelated to law | 10 | 10 | 10 |
+| Out of corpus, legal questions | 10 | 7 | 1 |
+| In the corpus, all three sets | 130 | 0 | 0 |
+| **Separate test:** out-of-corpus legal questions | 60 | 20 | 8 |
+| **Separate test:** unrelated to law | 10 | 10 | 10 |
+| **Separate test:** inside the corpus (wrong refusal) | 40 | 5 | 4 |
 
-The threshold blocks what has nothing to do with the corpus and does **not** block neighboring legal questions: "Qual é a pena para o crime de furto no Código Penal?" (what is the penalty for theft in the Penal Code) passes with similarity 0.668 and gets an answer taken from the CDC's crimes.
+The number that counts for neighboring legal questions is the separate test: **20 of 60**. The margin was chosen on 85 other questions, by a fixed rule. The 7 of 10 is optimistic, because those ten questions were already known when the topics were written.
+
+The gain is real and partial. Two in three out-of-corpus legal questions still get through: "Qual é a pena para o crime de furto no Código Penal?" (what is the penalty for theft in the Penal Code) has similarity 0.668 and gets an answer taken from the CDC's crimes. And the new test showed a cost the three old sets were hiding: the 0.36 threshold alone already refuses 4 of 40 valid questions in everyday language, and the topic rule refuses one more.
 
 The answer itself is not evaluated: with the mock, it is a copy of the context, and faithfulness is 1.000 by construction.
 
@@ -243,7 +252,8 @@ The variables that matter most (the full list is in [docs/API.md](docs/API.md#co
 | `LLM_PROVIDER` | `mock` | `openai`, `gemini` or `anthropic`. Without the key, it falls back to the mock and the response sets `fallback_mock` |
 | `OPENAI_MODEL`, `GEMINI_MODEL`, `ANTHROPIC_MODEL` | empty | Required with a paid provider. There is no default model. For Anthropic, the recommended value is `claude-sonnet-5-6` |
 | `RETRIEVAL_MODE` | `rrf` | Mode when the request does not set one |
-| `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` turns refusal off |
+| `REFUSAL_MIN_SIMILARITY` | `0.36` | `0` turns refusal off, including refusal by topic |
+| `REFUSAL_BY_TOPIC` | `true` | `false` goes back to refusal by threshold only |
 | `API_KEY` | empty | If set, `/perguntar` requires the `X-API-Key` header |
 | `RATE_LIMIT_PER_MINUTE` | `30` | Per IP, in memory. `0` turns it off |
 
@@ -264,8 +274,8 @@ Or `make check`, which runs all three.
 | --- | --- |
 | `ruff check` and `ruff format --check` | no findings |
 | `mypy` (strict, `app/` and `scripts/`) | no errors |
-| `pytest` with Postgres | 157 pass, 95% coverage |
-| `pytest` without Postgres | 130 pass, 27 skipped, 91% coverage |
+| `pytest` with Postgres | 185 pass, 93% coverage |
+| `pytest` without Postgres | 158 pass, 27 skipped, 90% coverage |
 | `scripts/evaluate.py` in memory and on Postgres | all floors met; the two runs agree on every hit |
 | `scripts/demo.py` | passes in memory (locally) and against compose (CI) |
 
@@ -290,7 +300,7 @@ All four passed [in the run of December 24, 2026](https://github.com/lucasrmagal
 | BM25 in Python, not `ts_rank` | `ts_rank` does not use term rarity in the corpus (IDF). In Python the formula is the same in Postgres and in memory | The corpus stays in memory up to 5 thousand chunks |
 | RRF with vector-first tie-break as the default | Best Hit@5 on both sets, with no score scales to reconcile | Whoever asks with the words of the law loses rank: MRR of 0.790 against 0.858 for `hybrid` |
 | One article per chunk, with law and article in the header | The citation unit of a law is the article | Long articles become several chunks, and getting the article right does not guarantee getting the clause right |
-| Refusal by similarity threshold | Needs no LLM and runs in CI | Does not separate neighboring legal questions |
+| Refusal by similarity threshold and by topic | Needs no LLM and runs in CI | Blocks only 20 of 60 neighboring legal questions, and the topic list is written by hand |
 | Extractive mock as the default LLM | CI and evaluation with no key and no cost | Only retrieval and refusal are actually evaluated |
 | LLM over plain HTTP, no SDK | Two simple calls, easy to simulate in tests | No streaming |
 | Two storage backends behind the same contract | Tests and evaluation run on any machine | Two implementations to maintain. The tests run on both |
@@ -302,7 +312,7 @@ Each row is developed, with the discarded alternative, in [docs/ARQUITETURA.md](
 - **Hit per article, not per chunk.** For "O que a LGPD considera dado pessoal?" (what the LGPD considers personal data), the default mode returns two chunks of Art. 5, which counts as a hit, but neither is the one with the definition (`lgpd-art-5-p1`). That chunk is first in BM25 and 42nd in vector search, and RRF with 20 candidates per list leaves it out. The `hybrid` mode gets this case right. The arithmetic is in [docs/ARQUITETURA.md](docs/ARQUITETURA.md#um-exemplo-real-o-empate-que-decide-o-resultado) (Portuguese).
 - **Small sets from a single author.** 50 questions, 50 paraphrases and 30 questions about new articles, with intervals of roughly ±0.12 to ±0.15. All of them were written by someone who knows the corpus.
 - **No measurement with a real LLM.** The OpenAI, Gemini and Anthropic clients are tested with a simulated transport, but were never called against the real API in this revision.
-- **Optimistic refusal, and wrong answers with real citations.** The threshold was calibrated on the same data it is reported on, and 9 of 10 out-of-corpus legal questions get through. The theft question gets a penalty taken from Art. 66 of the CDC.
+- **Partial refusal, and wrong answers with real citations.** On the separate test set, 40 of 60 out-of-corpus legal questions get through, and 5 of 40 valid questions are refused. The 0.36 threshold was calibrated on the old sets; only the topic margin has separate tuning and test data, and the same person wrote both. The theft question gets a penalty taken from Art. 66 of the CDC.
 - **Outdated corpus.** It is the original publication. The LGPD lacks the 2019 amendments, and the CLT is the 1943 one.
 - **Langfuse not verified.** The integration uses the batch ingestion API. The previous version of this README recorded that Langfuse Cloud stopped accepting that API on 11/16/2026. I did not check this nor test against a real server.
 - **Per-process rate limit.** With more than one replica, each one counts on its own. Behind a proxy, the IP seen is the proxy's.
@@ -325,11 +335,11 @@ The official URL of each law is in the file's frontmatter. `scripts/build_corpus
 1. Measure with a real LLM and a judge (claim-level faithfulness, RAGAS-style), and publish the row.
 2. Evaluate hits per chunk, with the expected clause in the ground truth.
 3. Multilingual neural reranker and larger embeddings, measured on both sets on a machine with more memory.
-4. Two-stage refusal: a cheap threshold and, above it, the LLM decides whether the context answers the question.
+4. Two-stage refusal: threshold and topic first and, above them, the LLM decides whether the context answers the question.
 5. A separate validation set, written by someone else, to choose threshold and mode without looking at the test set.
 6. Consolidated text instead of the original publication, with a corpus version.
 7. Traces and metrics via OpenTelemetry instead of Langfuse batch ingestion, with structured logging.
 
 ## License
 
-Code under [MIT](LICENSE). The texts in `data/corpus` are public laws. How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md) (Portuguese). The review that led to this version is in [docs/AUDITORIA.md](docs/AUDITORIA.md) (Portuguese).
+Code under [MIT](LICENSE). The texts in `data/corpus` are public laws and are not covered by that license: see the [notice](NOTICE.md) (Portuguese). How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md) (Portuguese). The review that led to this version is in [docs/AUDITORIA.md](docs/AUDITORIA.md) (Portuguese).

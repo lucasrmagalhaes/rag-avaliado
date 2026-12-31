@@ -86,20 +86,20 @@ Ingestão concluída. Documentos: 5. Trechos: 451. Modelo: sentence-transformers
 - **Troca atômica.** O corpus inteiro é substituído em uma transação. Quem consulta durante a ingestão vê o corpus antigo ou o novo. Se a ingestão falha no meio, o corpus antigo fica.
 - **Pode repetir.** Rodar duas vezes dá o mesmo resultado.
 - **A API percebe.** O índice BM25 em memória é refeito quando a contagem de trechos ou o `xmin` máximo da tabela mudam. Não é preciso reiniciar a API depois de uma ingestão.
-- **Mudou o modelo, o tamanho do trecho ou o corpus?** Rode a ingestão de novo e depois a avaliação. O limiar de recusa vale para o modelo padrão.
+- **Mudou o modelo, o tamanho do trecho ou o corpus?** Rode a ingestão de novo e depois a avaliação. O limiar e a margem de recusa valem para o modelo padrão. Se uma lei entrar no corpus, atualize também `data/refusal_topics.json`.
 
 ## Logs
 
 Uma linha por pergunta, em `INFO`, no logger `rag_avaliado`:
 
 ```text
-INFO rag_avaliado pergunta modo=hybrid recusada=False similaridade=0.711 trechos=5 citados=3 provedor=mock latencia_ms=58.0
+INFO rag_avaliado pergunta modo=hybrid recusada=False similaridade=0.711 margem_tema=0.224 trechos=5 citados=3 provedor=mock latencia_ms=58.0
 ```
 
 | Campo | Para que serve |
 | --- | --- |
 | `modo` | Qual busca atendeu |
-| `recusada` e `similaridade` | Acompanhar a taxa de recusa e ver quão perto do limiar (0,36) as perguntas ficam |
+| `recusada`, `similaridade` e `margem_tema` | Acompanhar a taxa de recusa e ver quão perto do limiar (0,36) e da margem (-0,12) as perguntas ficam |
 | `trechos` e `citados` | `citados=0` com `recusada=False` é uma resposta sem fonte: vale olhar |
 | `provedor` | `mock` em produção com provedor pago configurado indica chave ou modelo faltando |
 | `latencia_ms` | Tempo do grafo, com o LLM |
@@ -167,7 +167,7 @@ Antes de pôr em produção de verdade:
 | A API não sobe com `Defina ..._MODEL` | Chave preenchida, nome do modelo vazio | Preencha `OPENAI_MODEL`, `GEMINI_MODEL` ou `ANTHROPIC_MODEL` (recomendado: `claude-sonnet-5-6`). Não há modelo padrão |
 | `502` com provedor `anthropic` e `sem bloco de texto (stop_reason: max_tokens)` ou `resposta incompleta (stop_reason: max_tokens)` no log | O thinking ou a resposta consumiu o limite de saída | Aumente `ANTHROPIC_MAX_TOKENS` |
 | `502` com provedor `anthropic` e `HTTP 400 (confira se ANTHROPIC_MODEL aceita thinking adaptativo ...)` no log | Modelo anterior ao 5.6, que recusa `thinking: adaptive` ou `output_config.effort` | Use `ANTHROPIC_MODEL=claude-sonnet-5-6`. O cliente não tenta de novo sem esses campos |
-| Tudo é recusado depois de trocar o modelo de embeddings | O limiar 0,36 vale para o MiniLM | Rode a avaliação e recalibre `REFUSAL_MIN_SIMILARITY` |
+| Tudo é recusado depois de trocar o modelo de embeddings | O limiar 0,36 vale para o MiniLM | Rode a avaliação e recalibre `REFUSAL_MIN_SIMILARITY` e `REFUSAL_MIN_TOPIC_MARGIN` |
 | Erro de dimensão do vetor na ingestão | `EMBEDDING_DIM` mudou e a tabela `chunks` foi criada com a dimensão antiga | Apague as tabelas `chunks` e `documents` e rode a ingestão |
 | 27 testes pulados | `TEST_DATABASE_URL` não responde | Suba um Postgres com pgvector e aponte a variável para um banco de teste |
 | `evaluate.py` termina com `TOP_K=..., mas os pisos foram medidos com k=5` | `TOP_K` diferente no ambiente | Rode com `TOP_K=5`, ou use `--skip-gate` |

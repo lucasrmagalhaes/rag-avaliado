@@ -1,6 +1,6 @@
 # Avaliação
 
-O que foi medido, como repetir e o que os números permitem concluir. Todos os valores desta página saem de [`reports/eval_latest.json`](../reports/eval_latest.json) e de [`reports/eval_latest_rows.jsonl`](../reports/eval_latest_rows.jsonl) (uma linha por pergunta e por modo), gravados pela execução de 24 de dezembro de 2026. Ela repetiu, com os mesmos números, a execução de 4 de dezembro e acrescentou o conjunto de artigos novos. `tests/test_docs.py` confere as tabelas principais contra o relatório.
+O que foi medido, como repetir e o que os números permitem concluir. Todos os valores desta página saem de [`reports/eval_latest.json`](../reports/eval_latest.json) e de [`reports/eval_latest_rows.jsonl`](../reports/eval_latest_rows.jsonl) (uma linha por pergunta e por modo), gravados pela execução de 31 de dezembro de 2026. Ela repetiu, com os mesmos números de busca, a execução de 24 de dezembro, e acrescentou a recusa por tema e o teste separado dela. `tests/test_docs.py` confere as tabelas principais contra o relatório.
 
 O mesmo script gera [`reports/eval_latest.md`](../reports/eval_latest.md), um resumo legível com fatias por norma e por estilo, comparação pareada entre modos e a lista de erros. A versão sem banco fica em [`reports/eval_mock.md`](../reports/eval_mock.md).
 
@@ -56,29 +56,29 @@ Saída da execução versionada:
 ```text
 original (50 perguntas)
   modo           hit@5  IC95           MRR    ctx    recusas  p50 ms  p95 ms
-  vector         0.700  [0.56, 0.81]  0.505  0.671        0    62.1   110.9
-  lexical        0.900  [0.79, 0.96]  0.830  0.845        0    58.3   131.6
-  rrf            0.940  [0.84, 0.98]  0.790  0.846        0    47.5   106.5
-  hybrid         0.940  [0.84, 0.98]  0.858  0.868        0    56.6   137.2
-  hybrid_rerank  0.900  [0.79, 0.96]  0.825  0.842        0    67.5   160.0
+  vector         0.700  [0.56, 0.81]  0.505  0.671        0    16.2    74.4
+  lexical        0.900  [0.79, 0.96]  0.830  0.845        0    14.7    24.0
+  rrf            0.940  [0.84, 0.98]  0.790  0.846        0    16.2    25.6
+  hybrid         0.940  [0.84, 0.98]  0.858  0.868        0    18.3    57.9
+  hybrid_rerank  0.900  [0.79, 0.96]  0.825  0.842        0    18.6    35.9
 
 parafraseado (50 perguntas)
   modo           hit@5  IC95           MRR    ctx    recusas  p50 ms  p95 ms
-  vector         0.600  [0.46, 0.72]  0.448  0.678        0    57.0   113.5
-  lexical        0.480  [0.35, 0.61]  0.371  0.464        0    61.7   129.0
-  rrf            0.640  [0.50, 0.76]  0.451  0.649        0    53.7   108.1
-  hybrid         0.540  [0.40, 0.67]  0.404  0.571        0    54.8    89.9
-  hybrid_rerank  0.420  [0.29, 0.56]  0.285  0.480        0    61.8    99.9
+  vector         0.600  [0.46, 0.72]  0.448  0.678        0    15.6    26.8
+  lexical        0.480  [0.35, 0.61]  0.371  0.464        0    16.9    26.4
+  rrf            0.640  [0.50, 0.76]  0.451  0.649        0    18.3    31.3
+  hybrid         0.540  [0.40, 0.67]  0.404  0.571        0    19.2    42.0
+  hybrid_rerank  0.420  [0.29, 0.56]  0.285  0.480        0    26.3    45.0
 
 novas (30 perguntas)
   modo           hit@5  IC95           MRR    ctx    recusas  p50 ms  p95 ms
-  vector         0.733  [0.56, 0.86]  0.633  0.763        0    65.8    98.0
-  lexical        0.733  [0.56, 0.86]  0.619  0.706        0    55.3   123.6
-  rrf            0.900  [0.74, 0.97]  0.725  0.858        0    55.0   171.0
-  hybrid         0.767  [0.59, 0.88]  0.667  0.740        0    86.4   203.0
-  hybrid_rerank  0.767  [0.59, 0.88]  0.582  0.714        0   105.8   183.2
+  vector         0.733  [0.56, 0.86]  0.633  0.763        0    25.8    40.8
+  lexical        0.733  [0.56, 0.86]  0.619  0.706        0    20.7    36.0
+  rrf            0.900  [0.74, 0.97]  0.725  0.858        0    14.1    18.5
+  hybrid         0.767  [0.59, 0.88]  0.667  0.740        0    16.8    75.4
+  hybrid_rerank  0.767  [0.59, 0.88]  0.582  0.714        0    19.2    55.2
 
-recusa (limiar 0.36): refusal_rate_out_of_corpus=0.550, refusal_rate_juridica_fora=0.100, refusal_rate_sem_relacao=1.000, false_refusal_rate_original=0.000, false_refusal_rate_parafraseado=0.000, false_refusal_rate_novas=0.000
+recusa (limiar 0.36): refusal_rate_out_of_corpus=0.850, refusal_rate_juridica_fora=0.700, refusal_rate_sem_relacao=1.000, false_refusal_rate_original=0.000, false_refusal_rate_parafraseado=0.000, false_refusal_rate_novas=0.000, refusal_rate_teste_sem_relacao=1.000, refusal_rate_teste_juridica_fora=0.333, false_refusal_rate_teste_dentro=0.125
 
 Todos os pisos de qualidade foram atingidos.
 ```
@@ -95,6 +95,8 @@ A latência é a do grafo inteiro por pergunta, com o mock. Ela oscila muito nes
 | `data/eval/questions_paraphrased.json` | 50 | As mesmas 50, reescritas em linguagem do dia a dia, sem número de artigo e quase sempre sem o nome da lei |
 | `data/eval/questions_novas.json` | 30 | Perguntas novas sobre 30 artigos que nenhuma das outras 100 cobre. 14 no vocabulário da lei e 16 em linguagem comum, sem número de artigo |
 | `data/eval/out_of_corpus.json` | 20 | 10 sem relação com direito e 10 jurídicas sobre normas que não estão no corpus |
+| `data/eval/recusa_ajuste.json` | 85 | Só para escolher a margem da recusa: 36 jurídicas de fora, 10 sem relação e 39 de dentro. Não entra em nenhuma nota |
+| `data/eval/recusa_teste.json` | 110 | Só para a nota da recusa: 60 jurídicas de fora, 10 sem relação e 40 de dentro. Quatro ramos do direito aparecem só aqui |
 
 Distribuição das 50 perguntas: LGPD 18, CDC 10, Marco Civil 8, Constituição 8, CLT 6.
 
@@ -105,7 +107,7 @@ Um par, para dar a medida da diferença:
 | Original (`q01`) | Qual é o objetivo da LGPD no art. 1º? | `lgpd-art-1` |
 | Paráfrase (`p01`) | Para que serve a lei brasileira de proteção de dados? | `lgpd-art-1` |
 
-As paráfrases e as perguntas fora do corpus foram escritas de uma vez, antes de qualquer medição, e não foram ajustadas depois de ver o resultado. O conjunto de artigos novos foi escrito em 24 de dezembro, também de uma vez e antes de ser medido, e nenhum parâmetro do sistema mudou depois. Ele testa se a busca generaliza para artigos sobre os quais ninguém olhou, mas foi escrito por quem já conhecia os erros dos outros conjuntos.
+As paráfrases e as perguntas fora do corpus foram escritas de uma vez, antes de qualquer medição, e não foram ajustadas depois de ver o resultado. O conjunto de artigos novos foi escrito em 24 de dezembro, também de uma vez e antes de ser medido, e nenhum parâmetro da busca mudou depois. Ele testa se a busca generaliza para artigos sobre os quais ninguém olhou, mas foi escrito por quem já conhecia os erros dos outros conjuntos.
 
 ## Métricas
 
@@ -276,37 +278,44 @@ Resultado negativo também é resultado: a primeira linha evita que alguém gast
 
 ## Recusa
 
-A pergunta é recusada quando o cosseno do melhor trecho vetorial fica abaixo de `REFUSAL_MIN_SIMILARITY` (0,36).
+Uma pergunta é recusada por qualquer uma de duas regras:
 
-| Grupo | Perguntas | Recusadas |
-| --- | ---: | ---: |
-| Fora do corpus, sem relação com direito | 10 | 10 |
-| Fora do corpus, jurídicas | 10 | 1 |
-| Dentro do corpus, conjunto original | 50 | 0 |
-| Dentro do corpus, conjunto parafraseado | 50 | 0 |
-| Dentro do corpus, artigos novos | 30 | 0 |
+1. **Limiar.** O cosseno do melhor trecho vetorial fica abaixo de `REFUSAL_MIN_SIMILARITY` (0,36).
+2. **Tema.** A margem de tema fica abaixo de `REFUSAL_MIN_TOPIC_MARGIN` (-0,12). A margem é a proximidade do corpus (média entre o melhor trecho e o melhor tema de dentro) menos a similaridade com o tema de fora mais parecido. Os temas estão em [`data/refusal_topics.json`](../data/refusal_topics.json): 24 do corpus e 34 de leis que não estão nele.
 
-As perguntas fora do corpus, pela similaridade com o melhor trecho:
+A segunda regra existe porque a primeira não separa pergunta jurídica vizinha. A causa é o vocabulário comum: "crime", "pena", "prazo" e "multa" aparecem no corpus, e uma pergunta sobre outra lei fica tão perto dele quanto uma pergunta válida em linguagem do dia a dia. No conjunto de ajuste, as perguntas de dentro vão de 0,38 a 0,86 e as jurídicas de fora vão de 0,31 a 0,69. Nenhum limiar único resolve.
 
-| Pergunta | Grupo | Similaridade | Recusada |
-| --- | --- | ---: | :---: |
-| Como faço um bolo de cenoura com cobertura de chocolate? | sem relação | 0,107 | sim |
-| Qual é a capital da Austrália? | sem relação | 0,261 | sim |
-| Quem escreveu Dom Casmurro? | sem relação | 0,315 | sim |
-| Qual é o limite de velocidade em rodovias de pista simples? | jurídica | 0,326 | sim |
-| Que horas o metrô de São Paulo fecha no sábado? | sem relação | 0,348 | sim |
-| **limiar** | | **0,360** | |
-| Como funciona a guarda compartilhada dos filhos depois do divórcio? | jurídica | 0,384 | não |
-| Qual é a idade mínima para a aposentadoria por idade no INSS? | jurídica | 0,386 | não |
-| Quantos deputados federais cada estado elege? | jurídica | 0,515 | não |
-| Quais documentos são necessários para abrir uma sociedade limitada? | jurídica | 0,595 | não |
-| Qual é a pena para o crime de furto no Código Penal? | jurídica | 0,668 | não |
+| Grupo | Perguntas | Recusadas | Só limiar |
+| --- | ---: | ---: | ---: |
+| Fora do corpus, sem relação com direito | 10 | 10 | 10 |
+| Fora do corpus, jurídicas | 10 | 7 | 1 |
+| Dentro do corpus, conjunto original | 50 | 0 | 0 |
+| Dentro do corpus, conjunto parafraseado | 50 | 0 | 0 |
+| Dentro do corpus, artigos novos | 30 | 0 | 0 |
+| **Teste separado:** jurídicas fora do corpus | 60 | 20 | 8 |
+| **Teste separado:** sem relação com direito | 10 | 10 | 10 |
+| **Teste separado:** dentro do corpus (recusa indevida) | 40 | 5 | 4 |
 
-A tabela mostra 10 das 20. As outras estão em `reports/eval_latest_rows.jsonl`, no conjunto `fora_do_corpus`.
+A coluna "Só limiar" se repete com:
 
-O limiar barra o que não tem nada a ver e não custa nenhuma pergunta válida nestes conjuntos. Ele **não** barra pergunta jurídica vizinha. A pergunta sobre furto passa com folga porque o CDC tem artigos de crime com pena de detenção, e a resposta do mock sai com "Pena - Detenção de um a seis meses ou multa", citando o Art. 66 do CDC. É uma resposta errada com citação verdadeira: o pior tipo de erro de um RAG, e este projeto o comete.
+```bash
+REFUSAL_BY_TOPIC=false STORE_PROVIDER=memory .venv/bin/python scripts/evaluate.py --skip-gate --report reports/tmp/so_limiar.json
+```
 
-O valor 0,36 foi escolhido olhando estes mesmos conjuntos (a maior similaridade do grupo sem relação foi 0,348, e a menor de uma pergunta válida foi 0,376), então os 10 de 10 são otimistas. A margem é de 0,012 para cima e 0,016 para baixo. O limiar vale para este modelo de embeddings e precisa ser medido de novo se o modelo mudar.
+### Como a margem foi escolhida
+
+As 186 perguntas novas foram escritas antes de qualquer medição e divididas por sorteio com semente fixa. Uma do ajuste foi retirada antes de medir o teste, por ser igual a uma do conjunto de artigos novos. `scripts/tune_refusal.py` só lê o ajuste e usa uma regra fixa: média menos 2,33 desvios das perguntas de dentro. Com as 86 perguntas a conta deu -0,12; sem a repetida, dá -0,11. Ficou -0,12, o valor mais cauteloso, que já estava no código quando o teste foi medido. O teste não mudou nenhum parâmetro.
+
+Outras fórmulas foram comparadas no ajuste, com o BM25 e com a fração de palavras da pergunta que aparece no trecho. Com a mesma regra de margem, nenhuma passou de 14 das 36 jurídicas, então ficou a mais simples.
+
+### O que os números dizem
+
+- **O número que vale é 20 de 60** (IC 95% de 0,23 a 0,46), contra 8 de 60 antes (0,07 a 0,24). O 7 de 10 é otimista: essas dez perguntas eram conhecidas quando os temas foram escritos.
+- **Duas em cada três perguntas jurídicas de fora ainda passam.** A pergunta sobre furto tem similaridade 0,668 e margem 0,031, porque o CDC tem artigos de crime com pena de detenção. A resposta do mock sai com "Pena - Detenção de um a seis meses ou multa", citando o Art. 66 do CDC. É uma resposta errada com citação verdadeira: o pior tipo de erro de um RAG, e este projeto ainda o comete.
+- **Há recusa indevida.** No teste separado, o limiar sozinho recusa 4 de 40 perguntas válidas, todas em linguagem comum sobre consumo ("Até quando posso reclamar de um defeito em um sofá?"). A regra de tema recusa mais uma: "Posso ser obrigado a entrar em uma associação de moradores?". Os três conjuntos antigos não mostravam isso, porque o 0,36 foi escolhido olhando para eles.
+- **Ajuste e teste têm o mesmo autor**, que também escreveu os temas, depois de ver o ajuste. O sorteio evita escolher a margem olhando a nota, mas não substitui perguntas de usuários.
+
+O limiar e a margem valem para este modelo de embeddings e precisam ser medidos de novo se ele mudar. Se uma lei entrar no corpus, os temas mudam junto.
 
 ## Resposta
 
@@ -335,6 +344,8 @@ Se a chave faltar, o script cai no mock e grava `fallback_mock: true` no relató
 | novas | `rrf` | Hit@5 ≥ 0,80 e MRR ≥ 0,62 | 0,900 e 0,725 |
 | novas | `vector` | Hit@5 ≥ 0,63 | 0,733 |
 | fora do corpus, sem relação | padrão | recusa ≥ 0,90 | 1,000 |
+| teste separado, jurídicas de fora | padrão | recusa ≥ 0,28 | 0,333 |
+| teste separado, dentro do corpus | padrão | recusa indevida ≤ 0,15 | 0,125 |
 | original, parafraseado e novas | padrão | recusa indevida ≤ 0,02, ≤ 0,04 e ≤ 0,04 | 0,000, 0,000 e 0,000 |
 
 Cada piso fica de três a cinco perguntas abaixo do medido. Há piso para o vetor e para o BM25 isolados: uma regressão em um lado só não se esconde atrás da fusão.
@@ -347,8 +358,8 @@ flowchart LR
   q --> a[Job avaliacao<br/>Postgres]
   q --> m[Job avaliacao-memoria<br/>sem banco]
   q --> d[Job docker<br/>compose e smoke test]
-  a --> ev[evaluate.py<br/>150 perguntas]
-  m --> evm[evaluate.py<br/>150 perguntas]
+  a --> ev[evaluate.py<br/>260 perguntas]
+  m --> evm[evaluate.py<br/>260 perguntas]
   ev --> g{Algum piso<br/>furado?}
   evm --> g
   evm --> c{Reproduz<br/>eval_mock.json?}
@@ -365,5 +376,5 @@ Os quatro jobs rodaram no GitHub [em 24 de dezembro de 2026](https://github.com/
 - **A resposta de um LLM de verdade.** Fidelidade e relevância são do mock.
 - **Acerto por trecho.** O gabarito é por artigo. Um acerto pode trazer o inciso errado.
 - **Perguntas de usuários.** As 130 perguntas foram escritas por quem conhece o corpus.
-- **Generalização da escolha de modo e de limiar.** O conjunto de artigos novos mede se a busca generaliza para artigos não vistos, e o `rrf` continuou à frente nele. Mas o modo e o limiar foram escolhidos antes dele existir, sem um conjunto de validação escrito por outra pessoa.
+- **Generalização da escolha de modo e de limiar.** O conjunto de artigos novos mede se a busca generaliza para artigos não vistos, e o `rrf` continuou à frente nele. Mas o modo e o limiar foram escolhidos antes dele existir, sem um conjunto de validação escrito por outra pessoa. Só a margem de tema da recusa tem ajuste e teste separados.
 - **Carga.** A latência é de uma pergunta por vez, em uma máquina.

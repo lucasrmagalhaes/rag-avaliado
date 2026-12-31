@@ -125,6 +125,23 @@ def test_printed_script_output_matches_the_report(report):
             assert fields[5] == f"{metrics['context_recall']:.3f}", (dataset, mode)
 
 
+def separate_test_rows(refusal: dict, language: str) -> list[tuple[str, int, int]]:
+    """(rótulo, perguntas, recusadas) do conjunto recusa_teste.json."""
+
+    labels = {
+        "juridica_fora": ("jurídicas fora do corpus", "out-of-corpus legal questions"),
+        "sem_relacao": ("sem relação com direito", "unrelated to law"),
+        "dentro": ("dentro do corpus (recusa indevida)", "inside the corpus (wrong refusal)"),
+    }
+    rows = []
+    for kind, (portuguese, english) in labels.items():
+        prefix = "false_refusal_rate" if kind == "dentro" else "refusal_rate"
+        count = refusal[f"n_teste_{kind}"]
+        label = portuguese if language == "pt" else english
+        rows.append((label, count, round(refusal[f"{prefix}_teste_{kind}"] * count)))
+    return rows
+
+
 def test_refusal_numbers_match_the_report(report):
     refusal = report["refusal"]
     unrelated = round(refusal["refusal_rate_sem_relacao"] * refusal["n_sem_relacao"])
@@ -135,6 +152,9 @@ def test_refusal_numbers_match_the_report(report):
             path.name
         )
         assert f"| Fora do corpus, jurídicas | {refusal['n_juridica_fora']} | {legal} |" in text, path.name
+        for label, count, refused in separate_test_rows(refusal, "pt"):
+            assert f"| **Teste separado:** {label} | {count} | {refused} |" in text, (path.name, label)
+        assert f"{br(refusal['topic_margin'], 2)}" in text, path.name
         assert (
             f"limiar de similaridade {br(refusal['threshold'], 2)}" in text
             or f"({br(refusal['threshold'], 2)})" in text
@@ -243,6 +263,8 @@ def test_english_readme_tables_match_the_report(report):
     legal = round(refusal["refusal_rate_juridica_fora"] * refusal["n_juridica_fora"])
     assert f"| Out of corpus, unrelated to law | {refusal['n_sem_relacao']} | {unrelated} |" in text
     assert f"| Out of corpus, legal questions | {refusal['n_juridica_fora']} | {legal} |" in text
+    for label, count, refused in separate_test_rows(refusal, "en"):
+        assert f"| **Separate test:** {label} | {count} | {refused} |" in text, label
     generated = datetime.fromisoformat(report["generated_at"])
     assert generated.strftime("%B ") + str(generated.day) + generated.strftime(", %Y") in text
     assert f"{report['n_chunks']} chunks" in text

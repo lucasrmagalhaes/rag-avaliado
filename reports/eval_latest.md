@@ -2,7 +2,7 @@
 
 Gerado por `scripts/evaluate.py` a partir do JSON ao lado. Não edite à mão: rode a avaliação de novo.
 
-- Data: 2026-12-24T03:04:45+00:00
+- Data: 2026-12-31T18:13:47+00:00
 - Armazenamento: `postgres`; embeddings: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`; LLM: `mock`
 - 451 trechos, k = 5, modo padrão `rrf`, chamadas pagas: 0
 
@@ -23,6 +23,8 @@ Gerado por `scripts/evaluate.py` a partir do JSON ao lado. Não edite à mão: r
 | recusa | false_refusal_rate_original | ≤ 0,02 | 0,000 | passa |
 | recusa | false_refusal_rate_parafraseado | ≤ 0,04 | 0,000 | passa |
 | recusa | false_refusal_rate_novas | ≤ 0,04 | 0,000 | passa |
+| recusa | refusal_rate_teste_juridica_fora | ≥ 0,28 | 0,333 | passa |
+| recusa | false_refusal_rate_teste_dentro | ≤ 0,15 | 0,125 | passa |
 
 ## Original (vocabulário da lei): 50 perguntas
 
@@ -162,14 +164,19 @@ Erros do modo `rrf`: 3 (norma certa, artigo errado: 3). 1 deles nenhum dos cinco
 | `n06` Posso ser prejudicado por ter pedido para ver os meus dados? | lgpd-art-21 | lgpd-art-19, lgpd-art-5, lgpd-art-4, lgpd-art-44, cdc-art-13 | norma certa, artigo errado |
 | `n12` Quanto tempo depois de publicada a lei de proteção de dados passou a valer? | lgpd-art-65 | lgpd-art-34, cdc-art-69, lgpd-art-7, cdc-art-72, mci-art-11 | norma certa, artigo errado (todos os modos erram) |
 
-## Recusa (limiar de similaridade 0,36, modo `rrf`)
+## Recusa (limiar de similaridade 0,36, margem de tema -0,12, modo `rrf`)
 
 | Grupo | Perguntas | Taxa de recusa |
 | --- | ---: | ---: |
-| fora do corpus: juridica_fora | 10 | 0,100 |
+| fora do corpus: juridica_fora | 10 | 0,700 |
 | fora do corpus: sem_relacao | 10 | 1,000 |
+| fora do corpus: teste_sem_relacao | 10 | 1,000 |
+| fora do corpus: teste_juridica_fora | 60 | 0,333 |
 | dentro do corpus: original (recusa indevida) | 50 | 0,000 |
 | dentro do corpus: parafraseado (recusa indevida) | 50 | 0,000 |
 | dentro do corpus: novas (recusa indevida) | 30 | 0,000 |
+| dentro do corpus: teste_dentro (recusa indevida) | 40 | 0,125 |
+
+Os grupos `teste_` vêm de `data/eval/recusa_teste.json`, separado das perguntas usadas para escolher a margem.
 
 _Fidelidade e relevância são sobreposição de termos, sem LLM juiz. Com o LLM mock a resposta é copiada do contexto, então a fidelidade vale 1 por construção._

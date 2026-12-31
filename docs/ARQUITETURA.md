@@ -71,7 +71,8 @@ sequenceDiagram
   G->>S: lexical_search(pergunta, 20)
   S-->>G: duas listas ordenadas
   G->>G: RRF, corte em 5, similaridade máxima
-  alt similaridade abaixo de 0,36
+  G->>G: margem entre temas do corpus e de outras leis
+  alt similaridade abaixo de 0,36 ou margem abaixo de -0,12
     G-->>A: recusa, sem chamar o LLM
   else caso contrário
     G->>L: prompt com os 5 trechos numerados
@@ -100,7 +101,7 @@ Códigos de saída possíveis, na ordem em que são decididos:
 ```mermaid
 stateDiagram-v2
   [*] --> retrieve
-  retrieve --> refuse: nada recuperado, ou similaridade abaixo do limiar
+  retrieve --> refuse: nada recuperado, similaridade abaixo do limiar, ou tema de outra lei
   retrieve --> generate: caso contrário
   generate --> check_citations
   check_citations --> [*]
@@ -109,7 +110,7 @@ stateDiagram-v2
 
 | Nó | Lê do estado | Escreve no estado |
 | --- | --- | --- |
-| `retrieve` | `question`, `mode` | `contexts`, `top_similarity` |
+| `retrieve` | `question`, `mode` | `contexts`, `top_similarity`, `topic_margin` |
 | `refuse` | nada | `answer` fixa, `refused: true`, `llm_provider: "nenhum"` |
 | `generate` | `question`, `contexts` | `answer`, `llm_provider`, contagem de caracteres e tokens |
 | `check_citations` | `answer`, `contexts` | `answer` sem marcador inválido, `cited`, `invalid_citations` |
@@ -269,11 +270,12 @@ Cada decisão com a alternativa descartada, o motivo e o que ela custa.
 - **Por quê:** a unidade de citação de uma norma é o artigo. A resposta precisa dizer "Art. 49 do CDC", e uma janela que atravessa dois artigos não sabe dizer isso.
 - **Custo:** artigos longos viram vários trechos com o mesmo cabeçalho, e o trecho certo disputa com os irmãos.
 
-### Recusa por limiar de similaridade
+### Recusa por limiar de similaridade e por tema
 
 - **Alternativa:** pedir ao LLM que diga se o contexto responde.
 - **Por quê:** não custa token, roda no CI e é medida.
-- **Custo:** barra 10 de 10 perguntas sem relação com direito e só 1 de 10 perguntas jurídicas fora do corpus. O limiar depende do modelo de embeddings.
+- **Como a regra de tema decide:** a proximidade do corpus é a média entre o melhor trecho e o melhor tema de dentro. Dela se subtrai a similaridade com o melhor tema de fora. Abaixo de -0,12, recusa.
+- **Custo:** no teste separado, barra 20 de 60 perguntas jurídicas fora do corpus e recusa por engano 5 de 40 válidas. O limiar e a margem dependem do modelo de embeddings, e os temas são escritos à mão. Detalhes em [AVALIACAO.md](AVALIACAO.md#recusa).
 
 ### Mock extrativo como LLM padrão
 
